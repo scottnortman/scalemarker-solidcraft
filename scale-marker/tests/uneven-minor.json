@@ -4,7 +4,6 @@
   "design": "plate.sc",
   "params": {
     "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "l1"}],
-    "face": [{"type": "face", "body": "Plate", "index": 0, "point": [0, 0, 5]}],
     "minor_spacing": 3
   },
   "expect": {

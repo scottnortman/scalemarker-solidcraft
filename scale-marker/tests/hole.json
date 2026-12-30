@@ -1,0 +1,13 @@
+{
+  "entry": "create",
+  "description": "The entire line must be contained. A 0.14 mm hole between samples invalidates even a shorter scale.",
+  "design": "hole.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 3, "id": "l1"}],
+    "length": 20
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "edges and holes"
+  }
+}

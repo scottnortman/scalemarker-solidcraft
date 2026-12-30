@@ -4,12 +4,13 @@
   "design": "plate.sc",
   "params": {
     "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "l1"}],
-    "face": [{"type": "face", "body": "Plate", "index": 0, "point": [0, 0, 5]}],
     "labels": "none"
   },
   "expect": {
     "reply": {
       "result": {
+        "surface": "plane",
+        "units": "mm",
         "closed": false,
         "ticks": 41,
         "major_ticks": 9,

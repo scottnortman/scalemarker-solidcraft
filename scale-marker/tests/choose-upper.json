@@ -1,0 +1,32 @@
+{
+  "entry": "create",
+  "description": "Only the top body contains the guide at Z = 10. The first body must be unchanged.",
+  "design": "stack.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 4, "id": "l1"}],
+    "labels": "none"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Upper",
+        "surface": "plane",
+        "units": "mm",
+        "ticks": 41
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "bodies": [
+        {
+          "name": "Plate",
+          "volume_mm3": 30000
+        },
+        {
+          "name": "Upper",
+          "volume_mm3": 30010.2
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "entry": "create",
+  "description": "A line at the shared interface of two stacked solids must not select either body.",
+  "design": "stack.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 3, "id": "l1"}]
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "multiple faces",
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 60000
+      }
+    }
+  }
+}

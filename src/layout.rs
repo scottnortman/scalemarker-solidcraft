@@ -2,14 +2,21 @@ use crate::{guide::Placement, invalid, Result};
 use serde::Deserialize;
 use std::f64::consts::TAU;
 
-#[derive(Clone, Copy, Deserialize, PartialEq)]
-#[serde(rename_all = "lowercase")]
+#[derive(Clone, Copy, PartialEq)]
 pub enum Units {
     Mm,
     Deg,
 }
 
 impl Units {
+    pub fn for_guide(round: bool) -> Self {
+        if round {
+            Self::Deg
+        } else {
+            Self::Mm
+        }
+    }
+
     pub fn suffix(self) -> &'static str {
         match self {
             Self::Mm => "mm",
@@ -17,11 +24,17 @@ impl Units {
         }
     }
 
-    pub fn available(self, guide: &Placement) -> Result<f64> {
+    pub fn default_spacing(self) -> (f64, f64) {
         match self {
-            Self::Mm => Ok(guide.available),
-            Self::Deg if guide.round() => Ok((guide.available / guide.radius).to_degrees()),
-            Self::Deg => Err(invalid("units", "Use millimeters for a straight line.")),
+            Self::Mm => (10.0, 2.0),
+            Self::Deg => (30.0, 5.0),
+        }
+    }
+
+    pub fn available(self, guide: &Placement) -> f64 {
+        match self {
+            Self::Mm => guide.available,
+            Self::Deg => (guide.available / guide.radius).to_degrees(),
         }
     }
 
@@ -59,26 +72,16 @@ pub struct GuidePick {
 }
 
 #[derive(Deserialize)]
-pub struct FacePick {
-    #[serde(rename = "type")]
-    pub kind: String,
-    pub body: String,
-    pub index: usize,
-}
-
-#[derive(Deserialize)]
 pub struct Settings {
     pub guide: [GuidePick; 1],
-    pub face: [FacePick; 1],
     pub alignment: Position,
     #[serde(default)]
     pub start_angle: f64,
     pub reverse: bool,
     pub hide_guide: bool,
-    pub units: Units,
     pub length: f64,
-    pub major_spacing: f64,
-    pub minor_spacing: f64,
+    pub major_spacing: Option<f64>,
+    pub minor_spacing: Option<f64>,
     pub mode: String,
     pub depth: f64,
     pub major_length: f64,
@@ -172,7 +175,8 @@ fn intervals(span: f64, pitch: f64, field: &str, units: Units) -> Result<usize> 
 
 impl Plan {
     pub fn new(s: &Settings, p: &Placement) -> Result<Self> {
-        let available = s.units.available(p)?;
+        let units = Units::for_guide(p.round());
+        let available = units.available(p);
         let length = if s.length == 0.0 { available } else { s.length };
         if length > available * (1.0 + 1e-8) {
             return Err(invalid(
@@ -180,17 +184,20 @@ impl Plan {
                 format!(
                     "This guide spans only {} {}.",
                     number(available, 8),
-                    s.units.suffix()
+                    units.suffix()
                 ),
             ));
         }
-        let majors = intervals(length, s.major_spacing, "major_spacing", s.units)?;
-        let per_major = if s.minor_spacing == 0.0 {
+        let (major, minor) = units.default_spacing();
+        let major = s.major_spacing.unwrap_or(major);
+        let minor = s.minor_spacing.unwrap_or(minor);
+        let majors = intervals(length, major, "major_spacing", units)?;
+        let per_major = if minor == 0.0 {
             1
         } else {
-            intervals(s.major_spacing, s.minor_spacing, "minor_spacing", s.units)?
+            intervals(major, minor, "minor_spacing", units)?
         };
-        let span = s.units.mm(length.min(available), p.radius);
+        let span = units.mm(length.min(available), p.radius);
         let closed = p.circle && (TAU * p.radius - span).abs() <= p.available * 1e-8;
         let intervals = majors.saturating_mul(per_major);
         let count = intervals.saturating_add(usize::from(!closed));

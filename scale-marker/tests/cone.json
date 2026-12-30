@@ -4,8 +4,6 @@
   "design": "cone.sc",
   "params": {
     "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}],
-    "face": [{"type": "face", "body": "Knob", "index": 0, "point": [24, 7, 20]}],
-    "units": "deg",
     "length": 60,
     "major_spacing": 30,
     "minor_spacing": 10,
@@ -16,6 +14,8 @@
   "expect": {
     "reply": {
       "result": {
+        "surface": "cone",
+        "units": "deg",
         "closed": false,
         "ticks": 7,
         "major_ticks": 3,

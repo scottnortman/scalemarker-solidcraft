@@ -4,8 +4,6 @@
   "design": "plate.sc",
   "params": {
     "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}],
-    "face": [{"type": "face", "body": "Plate", "index": 0, "point": [0, 0, 5]}],
-    "units": "deg",
     "start_angle": 90,
     "reverse": true,
     "major_spacing": 90,
@@ -16,6 +14,8 @@
   "expect": {
     "reply": {
       "result": {
+        "surface": "plane",
+        "units": "deg",
         "closed": true,
         "ticks": 24,
         "major_ticks": 4,

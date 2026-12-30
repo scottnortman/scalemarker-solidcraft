@@ -1,0 +1,21 @@
+{
+  "entry": "create",
+  "description": "A circle alone sets degree spacing with 30° majors, 5° minors and one tick at the seam.",
+  "design": "plate.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}],
+    "labels": "none"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Plate",
+        "surface": "plane",
+        "units": "deg",
+        "closed": true,
+        "ticks": 72,
+        "major_ticks": 12
+      }
+    }
+  }
+}

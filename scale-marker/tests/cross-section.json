@@ -1,0 +1,20 @@
+{
+  "entry": "create",
+  "description": "The line is drawn on XZ but lies on the top face. Emboss along the face normal, increasing the Z extent.",
+  "design": "stack.sc",
+  "params": {
+    "guide": [{"type":"external_sketch_curve", "sketch":6, "id":"l1"}],
+    "labels": "none",
+    "reverse": true
+  },
+  "expect": {
+    "reply": {"result":{"body":"Upper","surface":"plane","units":"mm","ticks":41}},
+    "model": {
+      "body_count": 2,
+      "bodies": [
+        {"name":"Plate", "volume_mm3":30000},
+        {"name":"Upper", "volume_mm3":30010.2, "bbox":{"max":[50,30,10.3]}}
+      ]
+    }
+  }
+}

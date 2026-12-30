@@ -1,7 +1,7 @@
 {
   "id": "scale-marker",
   "name": "Scale Marker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "min_host_version": "0.78.0",
   "description": "Emboss or recess a graduated scale along a sketch line, arc or circle.",
   "capabilities": ["commands@0.2", "dialog@0.1"],
@@ -9,7 +9,8 @@
     "module": "scale-marker.wasm",
     "limits": { "fuel": 1500000000, "memory_mib": 64, "deadline_ms": 5000 },
     "commands": [
-      "sketch.inspect", "model.faces", "inspect.classify_points", "timeline.add", "solid.emboss",
+      "sketch.inspect", "inspect.measure", "model.faces", "model.edges", "inspect.classify_points",
+      "timeline.add", "solid.emboss",
       "solid.cylinder", "solid.cone", "solid.combine", "browser.visibility"
     ],
     "entries": [{
@@ -20,7 +21,7 @@
       "input_schema": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["guide", "face"],
+        "required": ["guide"],
         "x-solidcraft-field-order": "declared",
         "x-solidcraft-sections": "collapsible",
         "x-solidcraft-submit-label": "Create scale",
@@ -28,13 +29,8 @@
         "properties": {
           "guide": {
             "type": "array", "title": "Sketch guide", "minItems": 1, "maxItems": 1,
-            "description": "Pick a line, arc or circle in a finished sketch. For a round wall, use a concentric arc or circle at the scale height.",
+            "description": "Pick a finished sketch line, arc or circle lying entirely on one face. On a cylinder or cone, match the wall axis and radius at the scale height.",
             "x-solidcraft-selection": {"version":1, "accept":["sketch_curve"]}
-          },
-          "face": {
-            "type": "array", "title": "Target face", "minItems": 1, "maxItems": 1,
-            "description": "Pick a flat face parallel to the sketch, or the cylindrical or conical wall to mark.",
-            "x-solidcraft-selection": {"version":1, "accept":["face"]}
           },
           "alignment": {
             "type":"string", "title":"Guide position", "default":"center",
@@ -53,23 +49,21 @@
             "type":"boolean", "title":"Hide guide sketch after creation", "default":true,
             "description":"Hide the entire source sketch, including any other construction geometry. You can show it again in the Browser."
           },
-          "units": {
-            "type":"string", "title":"Measure along guide", "x-solidcraft-section":"Length and spacing",
+          "guide_unit": {
+            "type":"string", "title":"Guide unit", "x-solidcraft-enabled-when":{"any":[]},
             "default":"mm", "oneOf":[{"const":"mm","title":"Millimeters"},{"const":"deg","title":"Degrees"}],
-            "description":"Degrees apply to arcs and circles. On curved walls, distances use the wall radius at the sketch height."
+            "description":"Determined automatically from the guide."
           },
           "length": {
-            "type":"number", "title":"Scale length", "default":0, "minimum":0, "x-solidcraft-unit-from":"units",
+            "type":"number", "title":"Scale length", "default":0, "minimum":0, "x-solidcraft-unit-from":"guide_unit", "x-solidcraft-section":"Length and spacing",
             "description":"Zero uses the whole guide. Enter a shorter span to stop early. Use a whole number of major intervals."
           },
           "major_spacing": {
-            "type":"number", "title":"Major spacing", "default":10, "exclusiveMinimum":0, "x-solidcraft-unit-from":"units",
-            "x-solidcraft-defaults":[{"when":{"field":"units","eq":"deg"},"value":30},{"when":{"field":"units","eq":"mm"},"value":10}],
+            "type":"number", "title":"Major spacing", "exclusiveMinimum":0, "x-solidcraft-unit-from":"guide_unit",
             "description":"Distance or angle between consecutive major ticks."
           },
           "minor_spacing": {
-            "type":"number", "title":"Minor spacing", "minimum":0, "default":2, "x-solidcraft-unit-from":"units",
-            "x-solidcraft-defaults":[{"when":{"field":"units","eq":"deg"},"value":5},{"when":{"field":"units","eq":"mm"},"value":2}],
+            "type":"number", "title":"Minor spacing", "minimum":0, "x-solidcraft-unit-from":"guide_unit",
             "description":"Choose a spacing that divides the major spacing evenly. Zero turns off minor ticks."
           },
           "mode": {

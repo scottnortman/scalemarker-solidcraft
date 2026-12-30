@@ -1,0 +1,12 @@
+{
+  "entry": "create",
+  "description": "A concentric radius of 23 mm lies inside the 25 mm wall.",
+  "design": "cylinder.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "c2"}]
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "axis and radius"
+  }
+}

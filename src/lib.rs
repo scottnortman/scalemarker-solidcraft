@@ -5,8 +5,8 @@ mod layout;
 mod numerals;
 
 use craft::plugin::types::{CommandFailure, FieldFailure, PluginError};
-use guide::Placement;
-use layout::{Plan, Settings};
+use guide::Guide;
+use layout::{Plan, Settings, Units};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -46,7 +46,8 @@ struct ScaleMarker;
 impl exports::craft::plugin::entry::Guest for ScaleMarker {
     fn execute(_: String, params: String) -> Result<String> {
         let settings = Settings::parse(&params)?;
-        let placement = Placement::load(&settings)?;
+        let guide = Guide::load(&settings)?;
+        let placement = guide.locate(&settings)?;
         let plan = Plan::new(&settings, &placement)?;
         let wrap = cone::Wrap::new(&settings, &placement, &plan)?;
         let drawing = drawing::draw(&settings, &placement, &plan, wrap.as_ref())?;
@@ -84,8 +85,8 @@ impl exports::craft::plugin::entry::Guest for ScaleMarker {
             .is_some_and(|bodies| bodies.iter().any(|body| body == &placement.body));
         if !changed {
             return Err(invalid(
-                "face",
-                "The scale missed the selected body. Check the guide height and the face.",
+                "guide",
+                "The scale missed the body. Check the guide height and the tick lengths.",
             ));
         }
         let mut hidden = vec![sketch];
@@ -98,6 +99,7 @@ impl exports::craft::plugin::entry::Guest for ScaleMarker {
         )?;
         Ok(json!({
             "sketch":sketch, "feature":emboss["feature"], "body":placement.body,
+            "surface":placement.surface.name(), "units":Units::for_guide(guide.round()).suffix(),
             "ticks":plan.count, "major_ticks":plan.major_count(), "labels":drawing.labels,
             "length_mm":plan.span, "closed":plan.closed, "warning":emboss["warning"]
         })
@@ -107,35 +109,56 @@ impl exports::craft::plugin::entry::Guest for ScaleMarker {
 
 impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
     fn update_fields(_: String, values: String) -> Result<String> {
-        // A form is incomplete during picking and while numeric fields are being edited.
+        // The hidden choice controls SolidCraft's dynamic field suffixes only.
+        // Execution always derives units from the actual sketch geometry.
+        let mut patch = json!({"guide_unit":{"visible":false},"start_angle":{"visible":false}});
         let Ok(settings) = Settings::parse(&values) else {
-            return Ok("{}".into());
+            return Ok(patch.to_string());
         };
-        let mut patch = json!({});
-        let info = Placement::load(&settings).and_then(|placement| {
-            patch["start_angle"] = json!({"visible":placement.circle});
-            let units = settings.units;
-            if placement.circle {
-                patch["start_angle"]["hint"] = json!("0° starts at sketch +X. 90° starts at +Y.");
+        let info = Guide::load(&settings).and_then(|guide| {
+            let units = Units::for_guide(guide.round());
+            patch["guide_unit"]["value"] = json!(units.suffix());
+            // Untouched fields arrive without their prior hook defaults. Use
+            // the same defaults for the displayed values and the count hint.
+            let (major, minor) = units.default_spacing();
+            patch["major_spacing"]["default"] = json!(major);
+            patch["minor_spacing"]["default"] = json!(minor);
+            if guide.circle {
+                patch["start_angle"] =
+                    json!({"visible":true,"hint":"0° starts at sketch +X. 90° starts at +Y."});
             }
-            let available = units.available(&placement)?;
-            let angle = if placement.round() && units == layout::Units::Mm {
-                format!(" ({}°)", layout::number((placement.available / placement.radius).to_degrees(), 6))
+            let placement = guide.locate(&settings)?;
+            patch["guide"] =
+                json!({"hint":format!("{} · {}", placement.body, placement.surface.name())});
+            let available = units.available(&placement);
+            let span = if guide.round() {
+                format!(
+                    "{}° ({} mm)",
+                    layout::number(available, 8),
+                    layout::number(placement.available, 3)
+                )
             } else {
-                String::new()
+                format!("{} mm", layout::number(available, 8))
             };
             patch["length"] = json!({"hint": format!(
-                "Full guide {} {}{}. Enter 0 to use it all.", layout::number(available, 8), units.suffix(), angle
+                "Full guide {span}. Enter 0 to use it all."
             )});
             let plan = Plan::new(&settings, &placement)?;
-            let seam = if plan.closed { " One tick at the seam." } else { "" };
-            patch["major_spacing"] = json!({"hint":format!(
-                "{} major ticks, {} minor ticks.{}", plan.major_count(), plan.count - plan.major_count(), seam
-            )});
+            let seam = if plan.closed {
+                " One tick at the seam."
+            } else {
+                ""
+            };
+            patch["major_spacing"]["hint"] = json!(format!(
+                "{} major ticks, {} minor ticks.{}",
+                plan.major_count(),
+                plan.count - plan.major_count(),
+                seam
+            ));
             Ok(())
         });
         if let Err(PluginError::InvalidInput(error)) = info {
-            patch[error.field] = json!({"hint": format!("⚠ {}", error.reason)});
+            patch[error.field]["hint"] = json!(format!("⚠ {}", error.reason));
         }
         Ok(patch.to_string())
     }

@@ -89,20 +89,20 @@ impl Wrap {
             for (index, ray) in radial.iter().enumerate() {
                 let hit = &reply["results"][index];
                 if hit["class"] != "on" {
-                    return Err(invalid("face", "Part of the scale falls off the conical face. Check the guide height, tick lengths and label side."));
+                    return Err(invalid("guide", "Part of the scale falls off the conical face. Check the guide height, tick lengths and label side."));
                 }
-                let normal: Vec3 = read(&hit["normal"], "face")?;
+                let normal: Vec3 = read(&hit["normal"], "guide")?;
                 let orientation = normal.dot(*ray).signum();
                 if sign.is_some_and(|previous| previous != orientation) {
                     return Err(invalid(
-                        "face",
+                        "guide",
                         "Place all the marks on the same side of the cone.",
                     ));
                 }
                 sign = Some(orientation);
             }
         }
-        sign.ok_or_else(|| invalid("face", "No markings reached the cone."))
+        sign.ok_or_else(|| invalid("guide", "No markings reached the cone."))
     }
 
     pub fn build(
@@ -154,7 +154,7 @@ impl Wrap {
         };
         trim(depth.max(overlap), "intersect", "Scale outer limit")?;
         let cut = trim(depth.min(overlap), "cut", "Scale inner limit")?;
-        let mut tools: Vec<String> = read(&cut["created_bodies"], "face")?;
+        let mut tools: Vec<String> = read(&cut["created_bodies"], "guide")?;
         tools.push(tool.to_string());
         let result = run(
             "solid.combine",
@@ -171,7 +171,7 @@ impl Wrap {
                 .is_none_or(|v| v.len() != tools.len())
         {
             return Err(invalid(
-                "face",
+                "guide",
                 "Some markings did not merge with the conical face. Check the relief and position.",
             ));
         }

@@ -85,6 +85,16 @@ pub enum Surface {
     Cone { slope: f64 },
 }
 
+impl Surface {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Line | Self::Dial => "plane",
+            Self::Cylinder => "cylinder",
+            Self::Cone { .. } => "cone",
+        }
+    }
+}
+
 pub struct Placement {
     pub surface: Surface,
     pub plane: Plane,
@@ -97,12 +107,14 @@ pub struct Placement {
     pub direction: f64,
 }
 
-struct Guide {
+pub struct Guide {
+    frame: Plane,
+    local: Plane,
     origin: Vec3,
     first: Vec3,
     radius: f64,
     span: f64,
-    circle: bool,
+    pub circle: bool,
 }
 
 fn bearing(center: [f64; 2], point: [f64; 2]) -> f64 {
@@ -110,7 +122,23 @@ fn bearing(center: [f64; 2], point: [f64; 2]) -> f64 {
 }
 
 impl Guide {
-    fn new(s: &Settings, frame: Plane, curve: &Value) -> Result<Self> {
+    pub fn load(s: &Settings) -> Result<Self> {
+        let pick = &s.guide[0];
+        if !matches!(pick.kind.as_str(), "external_sketch_curve" | "sketch_curve") {
+            return Err(invalid("guide", "Select one curve from a finished sketch."));
+        }
+        let sketch = run("sketch.inspect", json!({"sketch":pick.sketch}))?;
+        let curve = sketch["curves"]
+            .as_array()
+            .and_then(|curves| curves.iter().find(|curve| curve["id"] == pick.id))
+            .ok_or_else(|| {
+                invalid(
+                    "guide",
+                    "Select an existing line, arc or circle in a 2D sketch.",
+                )
+            })?;
+        let frame: Plane = read(&sketch["world_plane"], "guide")?;
+        let local = read(&sketch["plane"], "guide")?;
         let kind = curve["type"].as_str().unwrap_or_default();
         if kind == "line" {
             let start = frame.at(read(&curve["start_at"], "guide")?);
@@ -123,6 +151,8 @@ impl Guide {
                 ));
             }
             return Ok(Self {
+                frame,
+                local,
                 origin: if s.reverse { end } else { start },
                 first: (end - start) * (1.0 / span),
                 radius: 0.0,
@@ -155,12 +185,138 @@ impl Guide {
             ));
         }
         Ok(Self {
+            frame,
+            local,
             origin: frame.at(center),
             first: frame.x_dir * angle.cos() + frame.y_dir * angle.sin(),
             radius,
             span,
             circle,
         })
+    }
+
+    pub fn round(&self) -> bool {
+        self.radius > 0.0
+    }
+
+    fn point(&self, t: f64) -> Vec3 {
+        if !self.round() {
+            return self.origin + self.first * t;
+        }
+        let side = self.frame.normal().cross(self.first);
+        self.origin + (self.first * t.cos() + side * t.sin()) * self.radius
+    }
+
+    pub fn locate(&self, s: &Settings) -> Result<Placement> {
+        // Filter in world space. Any containing body must include the midpoint.
+        let sweep = if s.reverse { -self.span } else { self.span };
+        let points: Vec<_> = (0..=16)
+            .map(|i| self.point(sweep * i as f64 / 16.0))
+            .collect();
+        let margin = Vec3(0.0001, 0.0001, 0.0001);
+        let nearby = run(
+            "inspect.measure",
+            json!({
+                "names_only":true, "within":{"min":points[8]-margin,"max":points[8]+margin}
+            }),
+        )?;
+        let mut found = None;
+        for candidate in nearby["bodies"].as_array().into_iter().flatten() {
+            let body: String = read(&candidate["name"], "guide")?;
+            let faces = run("model.faces", json!({"body":body}))?;
+            let Some(faces) = faces["faces"].as_array() else {
+                continue;
+            };
+            if !faces.iter().any(|f| f["exact"] == true) {
+                continue;
+            }
+            let hits = run(
+                "inspect.classify_points",
+                json!({"body":body, "points":points}),
+            )?;
+            let Some(hits) = hits["results"].as_array() else {
+                continue;
+            };
+            let Some(name) = hits.first().and_then(|hit| hit["face"].as_str()) else {
+                continue;
+            };
+            if hits.len() != points.len()
+                || hits
+                    .iter()
+                    .any(|hit| hit["class"] != "on" || hit["face"] != name)
+            {
+                continue;
+            }
+            let Some(face) = faces.iter().find(|f| f["name"] == name) else {
+                continue;
+            };
+            if !self.clear_of_edges(s, &body, name, &points)? {
+                continue;
+            }
+            if found.is_some() {
+                return Err(invalid(
+                    "guide",
+                    "The guide lies on multiple faces. Move it onto just one face.",
+                ));
+            }
+            found = Some((body, face.clone()));
+        }
+        let (body, face) = found.ok_or_else(|| invalid("guide", if self.round() {
+            "Keep the entire guide inside one face, clear of edges and holes. On a round wall, match its axis and radius at the sketch height."
+        } else {
+            "Place the entire line inside one flat face, clear of edges and holes."
+        }))?;
+        let mut placement = Placement::on_face(s, self, body, &face)?;
+        placement.plane = placement.plane.localize(self.frame, self.local);
+        Ok(placement)
+    }
+
+    // Samples identify a face, but a small hole or notch can lie between
+    // samples. Measure the actual curve against the trimmed face boundaries.
+    fn clear_of_edges(
+        &self,
+        s: &Settings,
+        body: &str,
+        face: &str,
+        points: &[Vec3],
+    ) -> Result<bool> {
+        const CLEARANCE: f64 = 0.00002;
+        let length = if self.round() {
+            self.radius * self.span
+        } else {
+            self.span
+        };
+        let reach = length / (2 * (points.len() - 1)) as f64 + CLEARANCE;
+        let pick = &s.guide[0];
+        let edges = run("model.edges", json!({"body":body}))?;
+        for edge in edges["edges"]
+            .as_array()
+            .ok_or_else(|| invalid("guide", "Could not read the face boundary."))?
+        {
+            // An unpaired edge named for the wall itself is its periodic seam.
+            let name = edge["name"].as_str().unwrap_or_default();
+            if name == face || (!name.is_empty() && !name.contains(face)) {
+                continue;
+            }
+            // Every crossing must be within half a sample step of a sample
+            // and within the edge's arc length of its starting vertex.
+            let start: Vec3 = read(&edge["start"], "guide")?;
+            let limit = reach + read::<f64>(&edge["length"], "guide")?;
+            if points.iter().all(|p| (*p - start).length() > limit) {
+                continue;
+            }
+            let gap = run(
+                "inspect.measure",
+                json!({"items":[
+                    {"type":"external_sketch_curve","sketch":pick.sketch,"id":pick.id},
+                    {"type":"edge","body":body,"index":edge["index"]}
+                ]}),
+            )?;
+            if read::<f64>(&gap["distance_mm"], "guide")? <= CLEARANCE {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
 }
 
@@ -169,68 +325,41 @@ impl Placement {
         !matches!(self.surface, Surface::Line)
     }
 
-    pub fn load(s: &Settings) -> Result<Self> {
-        let guide = &s.guide[0];
-        let target = &s.face[0];
-        if !matches!(
-            guide.kind.as_str(),
-            "external_sketch_curve" | "sketch_curve"
-        ) {
-            return Err(invalid("guide", "Select one curve from a finished sketch."));
-        }
-        if target.kind != "face" {
-            return Err(invalid("face", "Select the face to mark."));
-        }
-        let sketch = run("sketch.inspect", json!({"sketch":guide.sketch}))?;
-        let curve = sketch["curves"]
-            .as_array()
-            .and_then(|curves| curves.iter().find(|curve| curve["id"] == guide.id))
-            .ok_or_else(|| {
-                invalid(
-                    "guide",
-                    "Select an existing line, arc or circle in a 2D sketch.",
-                )
-            })?;
-        let world: Plane = read(&sketch["world_plane"], "guide")?;
-        let path = Guide::new(s, world, curve)?;
-        let faces = run("model.faces", json!({"body":target.body}))?;
-        let face = faces["faces"]
-            .as_array()
-            .and_then(|faces| faces.iter().find(|f| f["index"] == target.index))
-            .ok_or_else(|| invalid("face", "Pick the target face again."))?;
-        let mut placement = Self::on_face(s, world, path, face)?;
-        placement.plane = placement
-            .plane
-            .localize(world, read(&sketch["plane"], "guide")?);
-        Ok(placement)
-    }
-
-    fn on_face(s: &Settings, frame: Plane, guide: Guide, face: &Value) -> Result<Self> {
+    fn on_face(s: &Settings, guide: &Guide, body: String, face: &Value) -> Result<Self> {
+        let frame = guide.frame;
         let up = frame.normal();
-        let pick: Vec3 = read(&face["point"], "face")?;
+        let pick: Vec3 = read(&face["point"], "guide")?;
         let mut direction = if s.reverse { -1.0 } else { 1.0 };
         let side = up.cross(guide.first);
-        let line = guide.radius == 0.0;
+        let line = !guide.round();
         let kind = face["surface_type"].as_str().unwrap_or_default();
         let (surface, plane, radius) = match kind {
             "plane" => {
-                let normal: Vec3 = read(&face["plane_normal"], "face")?;
-                if up.cross(normal).length() > 1e-6 {
+                let normal: Vec3 = read(&face["plane_normal"], "guide")?;
+                let parallel = up.cross(normal).length() <= 1e-6;
+                if (!line && !parallel) || guide.first.dot(normal).abs() > 1e-6 {
                     return Err(invalid(
-                        "face",
-                        "Choose a flat face parallel to the guide sketch.",
+                        "guide",
+                        "Draw the guide in the plane of the flat face.",
                     ));
                 }
-                let facing = up.dot(normal).signum();
+                // A line may lie in a cross-section sketch. Its containing
+                // face then supplies the left/right frame for the ticks.
+                let facing = if parallel {
+                    up.dot(normal).signum()
+                } else {
+                    1.0
+                };
                 direction *= facing;
-                let origin = guide.origin + up * (pick - guide.origin).dot(up);
+                let origin = guide.origin + normal * (pick - guide.origin).dot(normal);
                 if line {
+                    let x_dir = guide.first * facing;
                     (
                         Surface::Line,
                         Plane {
                             origin,
-                            x_dir: guide.first * facing,
-                            y_dir: side,
+                            x_dir,
+                            y_dir: normal.cross(x_dir),
                         },
                         1.0,
                     )
@@ -254,17 +383,17 @@ impl Placement {
                     ));
                 }
                 let wall = &face[kind];
-                let axis: Vec3 = read(&wall["axis"], "face")?;
+                let axis: Vec3 = read(&wall["axis"], "guide")?;
                 let reference: Vec3 = read(
                     &wall[if kind == "cone" { "apex" } else { "origin" }],
-                    "face",
+                    "guide",
                 )?;
                 let delta = guide.origin - reference;
                 if axis.cross(up).length() > 1e-6 || delta.cross(axis).length() > 0.0001 {
                     return Err(invalid("guide", "Center the arc or circle on the wall axis in a sketch perpendicular to that axis."));
                 }
                 if kind == "cylinder" {
-                    let radius: f64 = read(&wall["radius"], "face")?;
+                    let radius: f64 = read(&wall["radius"], "guide")?;
                     let plane = Plane {
                         origin: guide.origin + guide.first * radius,
                         x_dir: side,
@@ -272,7 +401,7 @@ impl Placement {
                     };
                     (Surface::Cylinder, plane, radius)
                 } else {
-                    let angle = read::<f64>(&wall["half_angle_deg"], "face")?
+                    let angle = read::<f64>(&wall["half_angle_deg"], "guide")?
                         .to_radians()
                         .abs();
                     let height = delta.dot(up);
@@ -299,8 +428,8 @@ impl Placement {
             }
             _ => {
                 return Err(invalid(
-                    "face",
-                    "Choose a planar, cylindrical or conical face.",
+                    "guide",
+                    "Use a guide on a planar, cylindrical or conical face.",
                 ))
             }
         };
@@ -313,7 +442,7 @@ impl Placement {
             direction,
             circle: guide.circle,
             available: guide.span * radius,
-            body: s.face[0].body.clone(),
+            body,
         })
     }
 }

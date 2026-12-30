@@ -1,0 +1,18 @@
+{
+  "entry": "create",
+  "description": "A parallel sketch 2.5 mm inside the upper block must not project to either face.",
+  "design": "stack.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 5, "id": "l1"}]
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "inside one flat face",
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 60000
+      }
+    }
+  }
+}
