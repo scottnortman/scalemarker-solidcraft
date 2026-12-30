@@ -1,0 +1,33 @@
+{
+  "entry": "create",
+  "description": "Start and stop only ignores the hidden number spacing and keeps both endpoints.",
+  "design": "plate.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "a1"}],
+    "length": 90,
+    "major_spacing": 15,
+    "minor_spacing": 5,
+    "label_spacing": 19,
+    "labels": "ends",
+    "start": 0,
+    "stop": 90
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "ticks": 19,
+        "major_ticks": 7,
+        "labels": 2,
+        "closed": false
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "closed": true
+        }
+      ]
+    }
+  }
+}

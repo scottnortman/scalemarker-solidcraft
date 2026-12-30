@@ -1,7 +1,7 @@
 {
   "id": "scale-marker",
   "name": "Scale Marker",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "min_host_version": "0.78.0",
   "description": "Emboss or recess a graduated scale along a sketch line, arc or circle.",
   "capabilities": ["commands@0.2", "dialog@0.1"],
@@ -76,8 +76,13 @@
           "minor_width": {"type":"number","title":"Minor tick width","unit":"mm","default":0.25,"exclusiveMinimum":0,"x-solidcraft-visible-when":{"not":{"field":"minor_spacing","eq":0}}},
           "labels": {
             "type":"string", "title":"Number placement", "default":"major", "x-solidcraft-section":"Numbers",
-            "oneOf":[{"const":"major","title":"Every major tick"},{"const":"ends","title":"Start and stop only"},{"const":"none","title":"Ticks only"}],
+            "oneOf":[{"const":"major","title":"On major ticks"},{"const":"ends","title":"Start and stop only"},{"const":"none","title":"Ticks only"}],
             "description":"A full circle shares its start and stop position and shows the start number once."
+          },
+          "label_spacing": {
+            "type":"number", "title":"Number spacing", "exclusiveMinimum":0, "x-solidcraft-unit-from":"guide_unit",
+            "x-solidcraft-visible-when":{"field":"labels","eq":"major"},
+            "description":"Defaults to one number per major tick. Enter a whole multiple of Major spacing to skip numbers. For 5° major ticks, enter 15° to number every third one."
           },
           "start": {"type":"number","title":"Start number","default":0,"x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}},
           "stop": {"type":"number","title":"Stop number","default":100,"description":"The value at the end of the span. Values can increase or decrease.","x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}},

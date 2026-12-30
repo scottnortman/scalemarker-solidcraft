@@ -1,0 +1,32 @@
+{
+  "entry": "create",
+  "description": "Keep 5 degree major ticks, four minors per major interval, and only five projected numbers across a 60 degree taper.",
+  "design": "cone.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}],
+    "length": 60,
+    "major_spacing": 5,
+    "minor_spacing": 1,
+    "label_spacing": 15,
+    "start": 0,
+    "stop": 60
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "ticks": 61,
+        "major_ticks": 13,
+        "labels": 5,
+        "closed": false
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "closed": true
+        }
+      ]
+    }
+  }
+}

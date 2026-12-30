@@ -1,0 +1,31 @@
+{
+  "entry": "create",
+  "description": "Keep the unnumbered final tick and interpolate the decreasing values with 1 mm minor ticks and 15 mm numbers.",
+  "design": "plate.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "l1"}],
+    "major_spacing": 5,
+    "minor_spacing": 1,
+    "label_spacing": 15,
+    "start": 80,
+    "stop": 0
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "ticks": 81,
+        "major_ticks": 17,
+        "labels": 6,
+        "closed": false
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "closed": true
+        }
+      ]
+    }
+  }
+}

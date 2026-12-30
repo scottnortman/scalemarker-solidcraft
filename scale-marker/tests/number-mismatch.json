@@ -1,0 +1,22 @@
+{
+  "entry": "create",
+  "description": "Do not snap numbers between 5° major ticks. Suggest a nearby valid spacing.",
+  "design": "near-rim.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}],
+    "major_spacing": 5,
+    "minor_spacing": 0,
+    "label_spacing": 12,
+    "alignment": "outer"
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "Try 10 deg",
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 312500
+      }
+    }
+  }
+}

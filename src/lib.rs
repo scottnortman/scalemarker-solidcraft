@@ -6,7 +6,7 @@ mod numerals;
 
 use craft::plugin::types::{CommandFailure, FieldFailure, PluginError};
 use guide::{Guide, Surface};
-use layout::{Plan, Position, Settings, Units};
+use layout::{Labels, Plan, Position, Settings, Units};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -185,6 +185,9 @@ impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
             let (major, minor) = units.default_spacing();
             patch["major_spacing"]["default"] = json!(major);
             patch["minor_spacing"]["default"] = json!(minor);
+            if settings.labels == Labels::Major {
+                patch["label_spacing"]["default"] = json!(settings.major_spacing.unwrap_or(major));
+            }
             if guide.circle {
                 patch["start_angle"] =
                     json!({"visible":true,"hint":"0° starts at sketch +X. 90° starts at +Y."});
@@ -211,6 +214,9 @@ impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
                 "Full guide {span}. Enter 0 to use it all."
             )});
             let plan = Plan::new(&settings, &placement)?;
+            if settings.labels == Labels::Major {
+                patch["label_spacing"]["hint"] = json!(plan.number_hint(&settings));
+            }
             let seam = if plan.closed {
                 " One tick at the seam."
             } else {

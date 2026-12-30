@@ -113,7 +113,7 @@ impl Clearance {
         let wraps = p.round() && right >= first + TAU * p.radius - 1e-6;
         if overlap || wraps {
             let message = if field == "label_height" {
-                "Numbers overlap. Reduce number height or decimal places, increase major spacing, or label just the ends."
+                "Numbers overlap. Increase number spacing, reduce number height or decimal places, or label just the ends."
             } else {
                 "Ticks overlap. Reduce tick width or increase spacing."
             };

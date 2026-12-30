@@ -93,6 +93,7 @@ pub struct Settings {
     #[serde(default)]
     pub minor_width: f64,
     pub labels: Labels,
+    pub label_spacing: Option<f64>,
     #[serde(default)]
     pub start: f64,
     #[serde(default)]
@@ -131,6 +132,8 @@ pub struct Plan {
     pub per_major: usize,
     pub closed: bool,
     intervals: usize,
+    // Tick intervals between printed numbers, including intervening minor ticks.
+    label_step: Option<usize>,
 }
 
 pub fn number(value: f64, decimals: usize) -> String {
@@ -148,12 +151,18 @@ pub fn number(value: f64, decimals: usize) -> String {
 fn intervals(span: f64, pitch: f64, field: &str, units: Units) -> Result<usize> {
     let n = (span / pitch).round().max(1.0);
     if (span - n * pitch).abs() > span * 1e-8 {
+        let unit = units.suffix();
+        if field == "label_spacing" {
+            return Err(invalid(field, format!(
+                "Number spacing must be a whole multiple of the major spacing ({} {unit}). Try {} {unit}.",
+                number(pitch, 8), number(n * pitch, 8)
+            )));
+        }
         let (total, part) = if field == "major_spacing" {
             ("Scale length", "major spacing")
         } else {
             ("Major spacing", "minor spacing")
         };
-        let unit = units.suffix();
         let mut message = format!(
             "{total} {} {unit} must be a whole multiple of {part} {pitch} {unit}.",
             number(span, 8)
@@ -199,6 +208,15 @@ impl Plan {
         } else {
             intervals(major, minor, "minor_spacing", units)?
         };
+        let label_step = match s.labels {
+            Labels::Major => {
+                let spacing = s.label_spacing.unwrap_or(major);
+                let every = intervals(spacing, major, "label_spacing", units)?;
+                Some(every.saturating_mul(per_major))
+            }
+            Labels::Ends => Some(majors.saturating_mul(per_major)),
+            Labels::None => None,
+        };
         let span = units.mm(length.min(available), p.radius);
         let closed = p.circle && (TAU * p.radius - span).abs() <= p.available * 1e-8;
         let intervals = majors.saturating_mul(per_major);
@@ -214,6 +232,7 @@ impl Plan {
             count,
             per_major,
             intervals,
+            label_step,
             closed,
         })
     }
@@ -222,15 +241,55 @@ impl Plan {
         self.intervals / self.per_major + usize::from(!self.closed)
     }
 
+    pub fn number_hint(&self, s: &Settings) -> String {
+        let Some(step) = self.label_step else {
+            return String::new();
+        };
+        let count = (self.count - 1) / step + 1;
+        if count == 1 {
+            return "Only the starting number will be printed.".into();
+        }
+        let mut text = if step == self.per_major {
+            format!("{count} numbers, one per major tick.")
+        } else {
+            format!(
+                "{count} numbers, one every {} major ticks.",
+                step / self.per_major
+            )
+        };
+        if self.intervals % step != 0 {
+            text.push_str(if self.closed {
+                " The last gap across the seam is shorter."
+            } else {
+                " The last tick has no number."
+            });
+        } else if step != self.per_major {
+            // Spacing is a physical distance or angle. Show the actual
+            // numbers too, since the user's range can use a different scale.
+            let sample = (0..self.count)
+                .step_by(step)
+                .take(3)
+                .filter_map(|index| self.label(s, index))
+                .collect::<Vec<_>>()
+                .join(", ");
+            text.push(' ');
+            text.push_str(&sample);
+            if count > 3 {
+                text.push('…');
+            }
+        }
+        text
+    }
+
     pub fn distance(&self, index: usize) -> f64 {
         self.span * index as f64 / self.intervals as f64
     }
 
     pub fn label(&self, s: &Settings, index: usize) -> Option<String> {
-        let end = index == self.intervals;
-        if s.labels == Labels::None || (s.labels == Labels::Ends && index != 0 && !end) {
+        if index % self.label_step? != 0 {
             return None;
         }
+        // Skipping a label never changes the calibration of the remaining ticks.
         let fraction = index as f64 / self.intervals as f64;
         let value = s.start * (1.0 - fraction) + s.stop * fraction;
         Some(number(value, s.decimals))

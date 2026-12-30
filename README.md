@@ -1,13 +1,13 @@
 # Scale Marker for SolidCraft
 
-Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.3.0.zip`. The plugin targets SolidCraft 0.78.0 or newer.
+Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.4.0.zip`. The plugin targets SolidCraft 0.78.0 or newer.
 
 ## Create a scale
 
 1. Draw the entire guide on a single face, clear of its edges and holes. Finish the sketch and make it visible. Construction geometry works too.
 2. Open **Scale Marker** and pick one line, circular arc or circle under **Sketch guide**. Check the detected body and surface under the picker.
 3. Choose the guide position, length and spacings. A length of **0** uses the full guide. For a partial scale, enter the desired distance or sweep.
-4. Set the relief, depth and the length and width of each tick size. Choose **Every major tick**, **Start and stop only** or **Ticks only**. The start and stop values can be negative, fractional or decreasing.
+4. Set the relief, depth and the length and width of each tick size. Under **Numbers**, choose **On major ticks**, **Start and stop only** or **Ticks only**. The start and stop values can be negative, fractional or decreasing.
 5. Check the preview and choose **Create scale**. One Undo removes the entire operation. The generated sketch is hidden. Clear **Hide guide sketch after creation** to keep the source sketch visible.
 
 ### Guide position
@@ -28,7 +28,7 @@ The plug-in checks the **whole guide**, even for a partial scale. A guide on two
 
 ## Spacing and starting position
 
-The guide sets the units for scale length and both spacings automatically. Tick sizes, label dimensions and relief depth are physical lengths in millimeters.
+The guide sets the units for scale length, tick spacing and number spacing automatically. Tick sizes, label dimensions and relief depth are physical lengths in millimeters.
 
 | Guide | Length and spacing | Default major spacing | Default minor spacing |
 | --- | --- | --- | --- |
@@ -42,6 +42,14 @@ Length must be a whole multiple of major spacing. Minor spacing must divide majo
 - **Circle** starts at **Circle start angle**, measured from sketch +X toward +Y. Viewed from the front of the sketch, 0° is three o’clock and 90° is twelve o’clock. Reverse changes the travel direction and keeps that start point.
 
 The two ends of an open scale are both marked. On a full circle the stop value shares the starting location. The plugin draws only the starting tick and number there, including in **Start and stop only** mode. Label values interpolate evenly across the span. **Decimal places** sets display precision, with trailing zeros removed.
+
+### Major ticks every 5° with numbers every 15°
+
+For a full circle, set **Major spacing** to **5°** and **Minor spacing** to **0**. Under **Numbers**, select **On major ticks**, set **Number spacing** to **15°**, and set **Start number** to **0** and **Stop number** to **360**. The dial has 72 major ticks and 24 numbers from 0 through 345. Use **1°** minor spacing to add four shorter ticks between each pair of major ticks.
+
+![SolidCraft close-up of an outer-edge dial with two unnumbered major ticks between 0 and 15 and between 15 and 30](docs/number-spacing.png)
+
+**Number spacing** follows the major spacing until you edit it. Choose a whole multiple of the major spacing. Numbers start at the first tick and keep their values from the full scale range. If the interval misses the last tick, the dialog warns you and leaves that tick unnumbered. For a full circle it warns about a shorter gap across the seam.
 
 ### Clockwise dial
 
@@ -60,6 +68,8 @@ The plugin takes the guide geometry at creation time. To change spacing or follo
 Flat faces, cylinders and steep cones use a **Scale markings** sketch and a **Scale** Emboss feature. Shallow cones use a temporary wrap cylinder and two conical limits to keep the depth normal to the face. The final **Scale** combine consumes the temporary bodies. The generated sketch uses native text on flats and cylinders and projected numeral outlines on cones.
 
 ## Build and test
+
+For regular numbering, pass `labels: "major"` and set `label_spacing` in the guide units. Omit `label_spacing` to number every major tick. The `ends` and `none` modes ignore this field.
 
 For scripts, use `alignment` values `outer`, `center` or `inner` on flat dials. The earlier values `top` and `bottom` still select the outer and inner ends respectively. Omit `label_side` to follow the guide position or pass `bottom` for inside and `top` for outside.
 

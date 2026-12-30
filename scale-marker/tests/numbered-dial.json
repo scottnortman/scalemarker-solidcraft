@@ -1,0 +1,33 @@
+{
+  "entry": "create",
+  "description": "A full clockwise dial with 5° majors and numbers every 15°, starting at twelve.",
+  "design": "near-rim.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}],
+    "alignment": "outer",
+    "major_spacing": 5,
+    "minor_spacing": 0,
+    "label_spacing": 15,
+    "start_angle": 90,
+    "reverse": true,
+    "stop": 360
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "ticks": 72,
+        "major_ticks": 72,
+        "labels": 24,
+        "closed": true
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "closed": true
+        }
+      ]
+    }
+  }
+}
