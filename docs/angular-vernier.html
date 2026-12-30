@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angular vernier on the inner diameter</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; padding: clamp(12px, 3vw, 40px); background: #f2f5f6; color: #192f41;
+         font: 16px/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums }
+  main { max-width: 1120px; margin: auto }
+  header, .row, .controls { display: flex; align-items: center; justify-content: space-between;
+                            flex-wrap: wrap; gap: 12px }
+  h1 { font-size: clamp(24px, 3vw, 36px); letter-spacing: -.03em; margin: 0 }
+  p { margin: .4rem 0 }
+  small, .key { color: #506578; font-size: 14px }
+  .card { background: white; border: 1px solid #ced8dc; border-radius: 14px; margin: 18px 0;
+          overflow: hidden; box-shadow: 0 3px 12px #20374608 }
+  .row, .controls { padding: 14px 20px }
+  .row { font-size: 14px; font-weight: 600 }
+  .scroll { overflow: auto }
+  svg { display: block; width: 100%; min-width: 790px }
+  .tag::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 7px;
+                 background: currentColor; border-radius: 50% }
+  .slide { color: #106961 }
+  .index { color: #97410b }
+  button, select { background: white; color: #183346; border: 1px solid #b8c7ce; padding: 8px 13px;
+                   border-radius: 8px; cursor: pointer; font: 600 15px system-ui }
+  button:hover { background: #e3f1ee }
+  button:disabled { opacity: .5; cursor: default }
+  select { padding: 5px 7px; font: inherit }
+  input { accent-color: #007767; cursor: pointer }
+  input[type=range] { flex: 1; min-width: 100px }
+  output { font: 680 clamp(22px, 2.9vw, 34px) system-ui; font-variant-numeric: tabular-nums }
+  .note { padding: 17px 20px; background: #f5faf9; border-top: 1px solid #dce5e7 }
+  #explain { font-weight: 550 }
+  details { margin: 14px 0 }
+  summary { cursor: pointer; font-weight: 650 }
+  @media(max-width: 610px) {
+    .row, .controls { padding: 12px; gap: 8px }
+    .controls label { width: 100% }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><small>ANGULAR MEASUREMENT &nbsp; / &nbsp; 1′ resolution</small>
+    <h1>Vernier on the inner diameter</h1></div>
+    <button id="reset">Reset to 12°47′</button>
+  </header>
+  <p>The outer dial stays fixed. Move the inner slide and look for two ticks that form one radial line across the gap.</p>
+  <section class="card">
+    <div class="row">
+      <span class="tag">Outer dial · degrees</span>
+      <span class="tag slide">Inner slide · minutes</span>
+      <label>Line width
+        <select id="width">
+          <option value="0.1">0.10 mm</option>
+          <option value="0.2">0.20 mm</option>
+          <option value="0.22" selected>0.22 mm</option>
+          <option value="0.225">0.225 mm</option>
+          <option value="0.25">0.25 mm</option>
+        </select>
+      </label>
+      <label class="index"><input id="aid" type="checkbox"> Highlight the match</label>
+    </div>
+    <div class="scroll">
+      <svg id="dial" viewBox="0 0 1120 400" role="img" aria-label="Angular vernier"></svg>
+    </div>
+    <div class="controls">
+      <label for="pos">Inner slide</label>
+      <button id="prev" aria-label="Subtract one arcminute">−1′</button>
+      <input type="range" min="0" max="59" step="1" value="47" id="pos" aria-label="Minutes past twelve degrees">
+      <button id="next" aria-label="Add one arcminute">+1′</button>
+    </div>
+    <div class="note" aria-live="polite">
+      <output for="pos" id="reading"></output>
+      <p id="explain"></p>
+      <p class="key" id="ratio"></p>
+    </div>
+  </section>
+  <strong>How to read it</strong>
+  <ol>
+    <li>Find zero on the inner slide. Read the last outer tick at or before it, moving clockwise. Short outer ticks mark half degrees.</li>
+    <li>Count from zero to the matching line on the slide. Each numbered interval covers five divisions.</li>
+    <li>Add that many minutes to the outer reading. When both ends align, use the zero line.</li>
+  </ol>
+  <details>
+    <summary>Scale Marker settings for this example</summary>
+    <p><strong>Fixed outer dial</strong> — Choose <b>Inner edge</b> at a 124 mm radius. The ticks extend outward. Use 1° majors, 0.5° minors and numbers every 5°.</p>
+    <p><strong>Moving inner slide</strong> — Choose <b>Outer edge</b> at a 123.6 mm radius. The ticks extend inward. Use a 14.5° span, 2.4166666667° majors and 0.4833333333° minors. Number every major tick from 0 to 30.</p>
+    <p>Both scales increase clockwise. Each inner interval spans 29′ and each outer interval spans 30′. The difference is 1′.</p>
+    <p>These example radii describe the reading edges. Leave room beyond the fixed guide for its ticks and numbers. On a 250 mm square plate, a centered 124 mm guide leaves only 1 mm at the closest edge, too little for the 4 mm outward ticks.</p>
+  </details>
+  <p class="key">Enlarged view with a 0.4 mm radial gap between the tick ends. Highlighting changes the color only.</p>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const pos = el('pos'), dial = el('dial'), aid = el('aid'), width = el('width');
+const mm = 22, fixedRadius = 124, gap = 0.4;
+const outer = fixedRadius * mm, inner = (fixedRadius - gap) * mm;
+const cx = 560, cy = outer + 176;
+const fmt = min => Math.floor(min / 60) + '°' + String(min % 60).padStart(2, '0') + '′';
+
+// Both scales share a center. The top of this enlarged sector is the 20° ray.
+function point(angle, radius) {
+  const theta = (angle - 20) * Math.PI / 180;
+  return [cx + radius * Math.sin(theta), cy - radius * Math.cos(theta)];
+}
+
+function line(angle, start, end, color) {
+  const [x, y] = point(angle, start), [u, v] = point(angle, end);
+  return '<line x1="' + x + '" y1="' + y + '" x2="' + u + '" y2="' + v +
+         '" stroke="' + color + '" stroke-width="' + mm * Number(width.value) + '"/>';
+}
+
+function label(angle, radius, text, color) {
+  const [x, y] = point(angle, radius);
+  return '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" fill="' +
+         color + '" font-family="Arial, sans-serif" font-size="61" transform="rotate(' +
+         (angle - 20) + ' ' + x + ' ' + y + ')">' + text + '</text>';
+}
+
+function draw() {
+  // Calculate matches in integer arcminutes so no rounding changes the highlighted tick.
+  const minutes = Number(pos.value), index = minutes % 30;
+  const zero = 12 * 60 + minutes, base = zero - index, match = zero + index * 29;
+  const ink = active => aid.checked && active ? '#ffb857' : '#fff';
+  let svg = '<rect width="1120" height="400" fill="#202936"/>' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="' + outer + '" fill="#070f15"/>' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="' + inner + '" fill="#153c3c"/>';
+
+  // Fixed outer ring. All tick ends meet its inside edge.
+  for (let k = 540; k <= 1860; k += 30) {
+    const angle = k / 60, color = ink(k === match);
+    svg += line(angle, outer, outer + mm * (k % 60 ? 2.5 : 4), color);
+    if (k % 300 === 0) svg += label(angle, outer + 6 * mm, angle + '°', color);
+  }
+  // The 31 marks of the moving vernier start at its outside edge and extend inward.
+  for (let j = 0; j <= 30; j++) {
+    const angle = (zero + j * 29) / 60, color = ink(j === index);
+    svg += line(angle, inner, inner - mm * (j % 5 ? 2.5 : 4), color);
+    if (j % 5 === 0) svg += label(angle, inner - 6 * mm, j, color);
+  }
+  dial.innerHTML = svg;
+  dial.setAttribute('aria-label', 'Inner vernier zero at ' + fmt(zero) + '. Line ' + index +
+                    ' aligns with ' + fmt(match) + ' on the fixed outer dial.');
+  const shift = (fixedRadius - gap) * Math.PI / 10800;
+  el('ratio').textContent = 'At the slide’s 123.6 mm radius, 1′ moves a tick ' +
+    (shift * 1000).toFixed(1) + ' µm, or ' + (shift / Number(width.value) * 100).toFixed(1) +
+    '% of the selected line width.';
+  el('reading').textContent = fmt(base) + ' + ' + index + '′ = ' + fmt(zero);
+  el('explain').textContent = index
+    ? 'The slide zero has passed ' + fmt(base) + '. Inner line ' + index +
+      ' aligns with the ' + fmt(match) + ' tick on the outer dial.'
+    : 'The slide zero is on ' + fmt(base) + '. The line marked 30 also aligns, so count zero extra minutes.';
+  pos.setAttribute('aria-valuetext', fmt(zero));
+  el('prev').disabled = minutes === 0;
+  el('next').disabled = minutes === 59;
+}
+pos.oninput = aid.onchange = width.onchange = draw;
+el('prev').onclick = () => { pos.stepDown(); draw(); };
+el('next').onclick = () => { pos.stepUp(); draw(); };
+el('reset').onclick = () => { pos.value = 47; draw(); };
+draw();
+</script>
+</body>
+</html>

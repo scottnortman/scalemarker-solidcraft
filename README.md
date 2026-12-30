@@ -61,6 +61,10 @@ For a dial numbered 0–360, choose a circle, set the start angle to 90° and en
 
 For a line 80 mm long, use length 0, major spacing 10 mm, minor spacing 2 mm, and numbers 0 through 80. The result has 9 major and 32 minor ticks.
 
+### Angular vernier
+
+Open the [interactive vernier demo](docs/angular-vernier.html) in a browser. The moving minute scale sits inside the fixed degree scale. Step through the readings in 1′ increments, toggle the matching ticks, or compare white line widths. Expand **Scale Marker settings** for the guide positions and spacings.
+
 ## Editing and rebuilding
 
 The plugin takes the guide geometry at creation time. To change spacing or follow an edited guide, undo or remove the previous scale features, show the guide in the Browser and run Scale Marker again.
