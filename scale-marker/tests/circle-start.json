@@ -1,0 +1,23 @@
+{
+  "entry": "create",
+  "description": "A quarter turn clockwise from +Y places two identical ticks at (-20,12) and (-8,0). Check both coordinates via the plate's new center of mass.",
+  "design": "plate.sc",
+  "params": {
+    "guide": [{"type":"external_sketch_curve", "sketch":2, "id":"c1"}],
+    "face": [{"type":"face", "body":"Plate", "index":0, "point":[0,0,5]}],
+    "units": "deg",
+    "length": 90,
+    "start_angle": 90,
+    "reverse": true,
+    "major_spacing": 90,
+    "minor_spacing": 0,
+    "labels": "none"
+  },
+  "expect": {
+    "reply": {"result":{"ticks":2,"major_ticks":2,"closed":false}},
+    "model": {"body_count":1,"bodies":[{
+      "volume_mm3":30001.2,
+      "center_of_mass":[-0.0005599776008959642,0.00023999040038398463,2.5001059957601695]
+    }]}
+  }
+}

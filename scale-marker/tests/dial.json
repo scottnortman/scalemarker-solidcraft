@@ -1,0 +1,31 @@
+{
+  "entry": "create",
+  "description": "Clockwise from twelve. Full circle shares the start and stop tick.",
+  "design": "plate.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}],
+    "face": [{"type": "face", "body": "Plate", "index": 0, "point": [0, 0, 5]}],
+    "units": "deg",
+    "start_angle": 90,
+    "reverse": true,
+    "major_spacing": 90,
+    "minor_spacing": 15,
+    "alignment": "top",
+    "stop": 360
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "closed": true,
+        "ticks": 24,
+        "major_ticks": 4,
+        "labels": 4,
+        "length_mm": 75.39822368615503
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [{"closed": true}]
+    }
+  }
+}

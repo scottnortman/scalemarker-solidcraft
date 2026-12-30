@@ -1,0 +1,33 @@
+{
+  "entry": "create",
+  "description": "80 mm, 9 major marks and 32 minor marks add 10.2 cubic mm.",
+  "design": "plate.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "l1"}],
+    "face": [{"type": "face", "body": "Plate", "index": 0, "point": [0, 0, 5]}],
+    "labels": "none"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "closed": false,
+        "ticks": 41,
+        "major_ticks": 9,
+        "labels": 0,
+        "length_mm": 80
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "closed": true,
+          "volume_mm3": 30010.2,
+          "bbox": {
+            "max": [50, 30, 5.3]
+          }
+        }
+      ]
+    }
+  }
+}

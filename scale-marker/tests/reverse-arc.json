@@ -1,0 +1,34 @@
+{
+  "entry": "create",
+  "description": "The stored arc sweeps 240 degrees. Use the last 90 degrees in reverse and label just the ends.",
+  "design": "plate.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "a1"}],
+    "face": [{"type": "face", "body": "Plate", "index": 0, "point": [0, 0, 5]}],
+    "units": "deg",
+    "reverse": true,
+    "alignment": "bottom",
+    "length": 90,
+    "major_spacing": 30,
+    "minor_spacing": 10,
+    "mode": "deboss",
+    "start": 10,
+    "stop": -5,
+    "labels": "ends"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "closed": false,
+        "ticks": 10,
+        "major_ticks": 4,
+        "labels": 2,
+        "length_mm": 15.707963267948966
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [{"closed": true}]
+    }
+  }
+}

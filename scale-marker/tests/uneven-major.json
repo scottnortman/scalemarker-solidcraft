@@ -1,0 +1,21 @@
+{
+  "entry": "create",
+  "description": "Reject a shortened last interval and leave the plate intact.",
+  "design": "plate.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "l1"}],
+    "face": [{"type": "face", "body": "Plate", "index": 0, "point": [0, 0, 5]}],
+    "length": 75,
+    "major_spacing": 10
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "whole multiple",
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 30000
+      }
+    }
+  }
+}

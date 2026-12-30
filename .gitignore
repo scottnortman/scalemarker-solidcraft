@@ -1,0 +1,3 @@
+/target/
+/scale-marker/*.wasm
+/Releases/*.zip

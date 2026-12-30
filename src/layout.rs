@@ -1,0 +1,229 @@
+use crate::{guide::Placement, invalid, Result};
+use serde::Deserialize;
+use std::f64::consts::TAU;
+
+#[derive(Clone, Copy, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Units {
+    Mm,
+    Deg,
+}
+
+impl Units {
+    pub fn suffix(self) -> &'static str {
+        match self {
+            Self::Mm => "mm",
+            Self::Deg => "deg",
+        }
+    }
+
+    pub fn available(self, guide: &Placement) -> Result<f64> {
+        match self {
+            Self::Mm => Ok(guide.available),
+            Self::Deg if guide.round() => Ok((guide.available / guide.radius).to_degrees()),
+            Self::Deg => Err(invalid("units", "Use millimeters for a straight line.")),
+        }
+    }
+
+    fn mm(self, value: f64, radius: f64) -> f64 {
+        match self {
+            Self::Mm => value,
+            Self::Deg => value.to_radians() * radius,
+        }
+    }
+}
+
+#[derive(Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Labels {
+    Major,
+    Ends,
+    None,
+}
+
+#[derive(Default, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Position {
+    Center,
+    #[default]
+    Top,
+    Bottom,
+}
+
+#[derive(Deserialize)]
+pub struct GuidePick {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub sketch: u64,
+    pub id: String,
+}
+
+#[derive(Deserialize)]
+pub struct FacePick {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub body: String,
+    pub index: usize,
+}
+
+#[derive(Deserialize)]
+pub struct Settings {
+    pub guide: [GuidePick; 1],
+    pub face: [FacePick; 1],
+    pub alignment: Position,
+    #[serde(default)]
+    pub start_angle: f64,
+    pub reverse: bool,
+    pub hide_guide: bool,
+    pub units: Units,
+    pub length: f64,
+    pub major_spacing: f64,
+    pub minor_spacing: f64,
+    pub mode: String,
+    pub depth: f64,
+    pub major_length: f64,
+    pub major_width: f64,
+    #[serde(default)]
+    pub minor_length: f64,
+    #[serde(default)]
+    pub minor_width: f64,
+    pub labels: Labels,
+    #[serde(default)]
+    pub start: f64,
+    #[serde(default)]
+    pub stop: f64,
+    #[serde(default)]
+    pub decimals: usize,
+    #[serde(default)]
+    pub label_height: f64,
+    #[serde(default)]
+    pub label_gap: f64,
+    #[serde(default)]
+    pub label_side: Position,
+    #[serde(default)]
+    pub flip_labels: bool,
+}
+
+impl Settings {
+    pub fn parse(input: &str) -> Result<Self> {
+        // SolidCraft supplies the manifest defaults to both the dialog and CLI.
+        // Hidden controls are omitted, so only those fields use serde defaults.
+        serde_json::from_str(input).map_err(|e| invalid("params", e))
+    }
+
+    pub fn bounds(&self, length: f64) -> (f64, f64) {
+        match self.alignment {
+            Position::Top => (-length, 0.0),
+            Position::Center => (-length / 2.0, length / 2.0),
+            Position::Bottom => (0.0, length),
+        }
+    }
+}
+
+pub struct Plan {
+    pub span: f64,
+    pub count: usize,
+    pub per_major: usize,
+    pub closed: bool,
+    intervals: usize,
+}
+
+pub fn number(value: f64, decimals: usize) -> String {
+    let mut text = format!("{value:.decimals$}");
+    if text.contains('.') {
+        text = text.trim_end_matches('0').trim_end_matches('.').into();
+    }
+    if text == "-0" {
+        "0".into()
+    } else {
+        text
+    }
+}
+
+fn intervals(span: f64, pitch: f64, field: &str, units: Units) -> Result<usize> {
+    let n = (span / pitch).round().max(1.0);
+    if (span - n * pitch).abs() > span * 1e-8 {
+        let (total, part) = if field == "major_spacing" {
+            ("Scale length", "major spacing")
+        } else {
+            ("Major spacing", "minor spacing")
+        };
+        let unit = units.suffix();
+        let mut message = format!(
+            "{total} {} {unit} must be a whole multiple of {part} {pitch} {unit}.",
+            number(span, 8)
+        );
+        if field == "major_spacing" && span > pitch {
+            let shorter = (span / pitch).floor() * pitch;
+            message.push_str(&format!(
+                " Use a length of {} {unit} or change the spacing.",
+                number(shorter, 8)
+            ));
+        } else {
+            message.push_str(&format!(
+                " Try {} {unit} for the {part}.",
+                number(span / n, 10)
+            ));
+        }
+        return Err(invalid(field, message));
+    }
+    Ok(n as usize)
+}
+
+impl Plan {
+    pub fn new(s: &Settings, p: &Placement) -> Result<Self> {
+        let available = s.units.available(p)?;
+        let length = if s.length == 0.0 { available } else { s.length };
+        if length > available * (1.0 + 1e-8) {
+            return Err(invalid(
+                "length",
+                format!(
+                    "This guide spans only {} {}.",
+                    number(available, 8),
+                    s.units.suffix()
+                ),
+            ));
+        }
+        let majors = intervals(length, s.major_spacing, "major_spacing", s.units)?;
+        let per_major = if s.minor_spacing == 0.0 {
+            1
+        } else {
+            intervals(s.major_spacing, s.minor_spacing, "minor_spacing", s.units)?
+        };
+        let span = s.units.mm(length.min(available), p.radius);
+        let closed = p.circle && (TAU * p.radius - span).abs() <= p.available * 1e-8;
+        let intervals = majors.saturating_mul(per_major);
+        let count = intervals.saturating_add(usize::from(!closed));
+        if count > 2000 {
+            return Err(invalid(
+                "major_spacing",
+                "Increase spacing to stay within 2,000 ticks per scale.",
+            ));
+        }
+        Ok(Self {
+            span,
+            count,
+            per_major,
+            intervals,
+            closed,
+        })
+    }
+
+    pub fn major_count(&self) -> usize {
+        self.intervals / self.per_major + usize::from(!self.closed)
+    }
+
+    pub fn distance(&self, index: usize) -> f64 {
+        self.span * index as f64 / self.intervals as f64
+    }
+
+    pub fn label(&self, s: &Settings, index: usize) -> Option<String> {
+        let end = index == self.intervals;
+        if s.labels == Labels::None || (s.labels == Labels::Ends && index != 0 && !end) {
+            return None;
+        }
+        let fraction = index as f64 / self.intervals as f64;
+        let value = s.start * (1.0 - fraction) + s.stop * fraction;
+        Some(number(value, s.decimals))
+    }
+}

@@ -1,0 +1,100 @@
+{
+  "id": "scale-marker",
+  "name": "Scale Marker",
+  "version": "0.1.0",
+  "min_host_version": "0.78.0",
+  "description": "Emboss or recess a graduated scale along a sketch line, arc or circle.",
+  "capabilities": ["commands@0.2", "dialog@0.1"],
+  "runtime": {
+    "module": "scale-marker.wasm",
+    "limits": { "fuel": 1500000000, "memory_mib": 64, "deadline_ms": 5000 },
+    "commands": [
+      "sketch.inspect", "model.faces", "inspect.classify_points", "timeline.add", "solid.emboss",
+      "solid.cylinder", "solid.cone", "solid.combine", "browser.visibility"
+    ],
+    "entries": [{
+      "name": "create",
+      "effect": "edit",
+      "dialog_hook": true,
+      "slots": [{"kind":"ribbon", "name":"Model", "label":"Scale Marker"}],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["guide", "face"],
+        "x-solidcraft-field-order": "declared",
+        "x-solidcraft-sections": "collapsible",
+        "x-solidcraft-submit-label": "Create scale",
+        "x-solidcraft-icon": "scale.svg",
+        "properties": {
+          "guide": {
+            "type": "array", "title": "Sketch guide", "minItems": 1, "maxItems": 1,
+            "description": "Pick a line, arc or circle in a finished sketch. For a round wall, use a concentric arc or circle at the scale height.",
+            "x-solidcraft-selection": {"version":1, "accept":["sketch_curve"]}
+          },
+          "face": {
+            "type": "array", "title": "Target face", "minItems": 1, "maxItems": 1,
+            "description": "Pick a flat face parallel to the sketch, or the cylindrical or conical wall to mark.",
+            "x-solidcraft-selection": {"version":1, "accept":["face"]}
+          },
+          "alignment": {
+            "type":"string", "title":"Guide position", "default":"center",
+            "oneOf":[{"const":"center","title":"Centerline"},{"const":"top","title":"Top of ticks"},{"const":"bottom","title":"Bottom of ticks"}],
+            "description":"Top is left of a line as drawn, outward on a flat dial, and toward the positive sketch normal on a round wall."
+          },
+          "start_angle": {
+            "type":"number", "title":"Circle start angle", "unit":"deg", "default":0,
+            "description":"From sketch +X toward +Y. 0° is at 3 o'clock, 90° at 12 o'clock. Applies to circles only."
+          },
+          "reverse": {
+            "type":"boolean", "title":"Reverse direction", "default":false,
+            "description":"Start at the other end of a line or arc. On a circle, go clockwise from the same start angle."
+          },
+          "hide_guide": {
+            "type":"boolean", "title":"Hide guide sketch after creation", "default":true,
+            "description":"Hide the entire source sketch, including any other construction geometry. You can show it again in the Browser."
+          },
+          "units": {
+            "type":"string", "title":"Measure along guide", "x-solidcraft-section":"Length and spacing",
+            "default":"mm", "oneOf":[{"const":"mm","title":"Millimeters"},{"const":"deg","title":"Degrees"}],
+            "description":"Degrees apply to arcs and circles. On curved walls, distances use the wall radius at the sketch height."
+          },
+          "length": {
+            "type":"number", "title":"Scale length", "default":0, "minimum":0, "x-solidcraft-unit-from":"units",
+            "description":"Zero uses the whole guide. Enter a shorter span to stop early. Use a whole number of major intervals."
+          },
+          "major_spacing": {
+            "type":"number", "title":"Major spacing", "default":10, "exclusiveMinimum":0, "x-solidcraft-unit-from":"units",
+            "x-solidcraft-defaults":[{"when":{"field":"units","eq":"deg"},"value":30},{"when":{"field":"units","eq":"mm"},"value":10}],
+            "description":"Distance or angle between consecutive major ticks."
+          },
+          "minor_spacing": {
+            "type":"number", "title":"Minor spacing", "minimum":0, "default":2, "x-solidcraft-unit-from":"units",
+            "x-solidcraft-defaults":[{"when":{"field":"units","eq":"deg"},"value":5},{"when":{"field":"units","eq":"mm"},"value":2}],
+            "description":"Choose a spacing that divides the major spacing evenly. Zero turns off minor ticks."
+          },
+          "mode": {
+            "type":"string", "title":"Relief", "default":"emboss", "x-solidcraft-section":"Tick geometry",
+            "oneOf":[{"const":"emboss","title":"Raised"},{"const":"deboss","title":"Recessed"}]
+          },
+          "depth": {"type":"number","title":"Emboss depth","unit":"mm","default":0.3,"exclusiveMinimum":0,"description":"Height or depth normal to the target surface, for ticks and numbers."},
+          "major_length": {"type":"number","title":"Major tick length","unit":"mm","default":4,"exclusiveMinimum":0},
+          "major_width": {"type":"number","title":"Major tick width","unit":"mm","default":0.5,"exclusiveMinimum":0},
+          "minor_length": {"type":"number","title":"Minor tick length","unit":"mm","default":2,"exclusiveMinimum":0,"x-solidcraft-visible-when":{"not":{"field":"minor_spacing","eq":0}}},
+          "minor_width": {"type":"number","title":"Minor tick width","unit":"mm","default":0.25,"exclusiveMinimum":0,"x-solidcraft-visible-when":{"not":{"field":"minor_spacing","eq":0}}},
+          "labels": {
+            "type":"string", "title":"Number placement", "default":"major", "x-solidcraft-section":"Numbers",
+            "oneOf":[{"const":"major","title":"Every major tick"},{"const":"ends","title":"Start and stop only"},{"const":"none","title":"Ticks only"}],
+            "description":"A full circle shares its start and stop position and shows the start number once."
+          },
+          "start": {"type":"number","title":"Start number","default":0,"x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}},
+          "stop": {"type":"number","title":"Stop number","default":100,"description":"The value at the end of the span. Values can increase or decrease.","x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}},
+          "decimals": {"type":"integer","title":"Decimal places","minimum":0,"maximum":6,"default":2,"description":"Maximum number of places. Trailing zeros are trimmed.","x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}},
+          "label_height": {"type":"number","title":"Number height","unit":"mm","default":2.5,"exclusiveMinimum":0,"x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}},
+          "label_gap": {"type":"number","title":"Gap from ticks","unit":"mm","default":1,"exclusiveMinimum":0,"x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}},
+          "label_side": {"type":"string","title":"Number side","default":"top","oneOf":[{"const":"top","title":"Top"},{"const":"bottom","title":"Bottom"}],"x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}},
+          "flip_labels": {"type":"boolean","title":"Rotate numbers 180°","default":false,"x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}}
+        }
+      }
+    }]
+  }
+}
