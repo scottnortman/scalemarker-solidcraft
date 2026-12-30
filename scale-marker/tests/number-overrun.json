@@ -1,0 +1,20 @@
+{
+  "entry": "create",
+  "description": "Keep an explicitly chosen outside number side and explain when the numbers miss the face.",
+  "design": "near-rim.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}],
+    "alignment": "outer",
+    "label_side": "top"
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "Number side to Inside",
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 312500
+      }
+    }
+  }
+}

@@ -58,7 +58,7 @@ impl Plane {
         self.x_dir.cross(self.y_dir)
     }
 
-    fn at(self, [x, y]: [f64; 2]) -> Vec3 {
+    pub fn at(self, [x, y]: [f64; 2]) -> Vec3 {
         self.origin + self.x_dir * x + self.y_dir * y
     }
 

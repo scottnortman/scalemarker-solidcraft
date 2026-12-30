@@ -28,7 +28,7 @@ impl Wrap {
         if slope.abs() >= FRAC_1_SQRT_2 {
             return Ok(None);
         }
-        let (lo, hi) = band(s, plan);
+        let (lo, hi) = band(s, p, plan);
         let cos = (1.0 - slope * slope).sqrt();
         let taper = slope / cos;
         let bottom = lo * cos - 0.1;

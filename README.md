@@ -1,6 +1,6 @@
 # Scale Marker for SolidCraft
 
-Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.2.0.zip`. The plugin targets SolidCraft 0.78.0 or newer.
+Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.3.0.zip`. The plugin targets SolidCraft 0.78.0 or newer.
 
 ## Create a scale
 
@@ -10,13 +10,19 @@ Scale Marker creates raised or recessed graduations on a flat face, cylinder or 
 4. Set the relief, depth and the length and width of each tick size. Choose **Every major tick**, **Start and stop only** or **Ticks only**. The start and stop values can be negative, fractional or decreasing.
 5. Check the preview and choose **Create scale**. One Undo removes the entire operation. The generated sketch is hidden. Clear **Hide guide sketch after creation** to keep the source sketch visible.
 
-| Target | Sketch guide | What “top” means |
-| --- | --- | --- |
-| Flat face | Line on the face | Left of the line when traveling from its original start to end |
-| Flat dial | Arc or circle on the face | Away from the center |
-| Cylindrical or conical wall | Concentric arc or circle matching the wall radius in a cross section perpendicular to the axis | Along the positive sketch normal, following the slope on a cone |
+### Guide position
 
-**Top of ticks** puts each upper end on the guide. **Bottom of ticks** puts each lower end on it. **Centerline** centers each tick individually. Reversing numbering preserves those sides.
+For an arc or circle on a **flat face**, choose which part of the ticks the guide controls. Reversing direction leaves these sides unchanged.
+
+| Guide position | Ticks | Default number side |
+| --- | --- | --- |
+| **Outer edge** | Extend inward, with both outer corners on the guide | Inside |
+| **Centerline** | Extend equally on both sides | Outside |
+| **Inner edge** | Extend outward from the guide | Outside |
+
+For example, on a 250 mm square plate a centered 124 mm radius circle leaves 1 mm at the four closest edges. A centered 4 mm tick extends 2 mm outward. Choose **Outer edge** to keep the scale on the plate. For an arc just outside a bore, choose **Inner edge**. Override the default under **Numbers → Number side** if needed. A manual choice stays in effect when the guide position changes.
+
+For a **straight line** or **cylindrical or conical wall**, choose **Top of ticks**, **Centerline** or **Bottom of ticks**. Top is left of the line as drawn. On a round wall, use a concentric arc or circle in a cross section perpendicular to the axis. Top follows the positive sketch normal along the wall.
 
 The plug-in checks the **whole guide**, even for a partial scale. A guide on two touching bodies is ambiguous. Move it to a single face. If the sketch is offset from the surface, place it on the surface. On a cone, match the radius at the height of the sketch. For example, halfway up a cone that tapers from a 30 mm radius to a 20 mm radius, draw a 25 mm radius guide. Leave room on the face for the ticks and numbers too.
 
@@ -54,6 +60,8 @@ The plugin takes the guide geometry at creation time. To change spacing or follo
 Flat faces, cylinders and steep cones use a **Scale markings** sketch and a **Scale** Emboss feature. Shallow cones use a temporary wrap cylinder and two conical limits to keep the depth normal to the face. The final **Scale** combine consumes the temporary bodies. The generated sketch uses native text on flats and cylinders and projected numeral outlines on cones.
 
 ## Build and test
+
+For scripts, use `alignment` values `outer`, `center` or `inner` on flat dials. The earlier values `top` and `bottom` still select the outer and inner ends respectively. Omit `label_side` to follow the guide position or pass `bottom` for inside and `top` for outside.
 
 Scripts written for 0.1.0 should remove `face` and `units` from the entry parameters. Supply only `guide` for selection. For circular guides previously specified in millimeters, convert the length and spacings to degrees using `degrees = millimeters × 180 / (π × radius_mm)`.
 

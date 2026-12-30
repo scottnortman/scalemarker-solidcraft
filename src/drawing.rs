@@ -1,7 +1,7 @@
 use crate::cone::Wrap;
-use crate::guide::{Placement, Surface};
+use crate::guide::{Placement, Surface, Vec3};
 use crate::layout::{Labels, Plan, Position, Settings};
-use crate::{invalid, numerals, Result};
+use crate::{invalid, numerals, run, Result};
 use serde_json::{json, Value};
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
@@ -124,13 +124,26 @@ impl Clearance {
     }
 }
 
-pub fn band(s: &Settings, plan: &Plan) -> (f64, f64) {
-    let longest = if plan.per_major > 1 {
-        s.major_length.max(s.minor_length)
-    } else {
-        s.major_length
-    };
-    let (mut bottom, mut top) = s.bounds(longest);
+fn tick_bounds(s: &Settings, p: &Placement, length: f64, width: f64) -> (f64, f64) {
+    let (lo, hi) = s.bounds(length);
+    if matches!(p.surface, Surface::Dial) && matches!(s.alignment, Position::Outer | Position::Top)
+    {
+        // A tangent rectangle would put its corners beyond the outer circle.
+        // Put both corners on the guide chord and keep the full tick length.
+        let half = width * 0.5;
+        let inset = p.radius - (p.radius * p.radius - half * half).max(0.0).sqrt();
+        return (lo - inset, hi - inset);
+    }
+    (lo, hi)
+}
+
+pub fn band(s: &Settings, p: &Placement, plan: &Plan) -> (f64, f64) {
+    let (mut bottom, mut top) = tick_bounds(s, p, s.major_length, s.major_width);
+    if plan.per_major > 1 {
+        let (lo, hi) = tick_bounds(s, p, s.minor_length, s.minor_width);
+        bottom = bottom.min(lo);
+        top = top.max(hi);
+    }
     if s.labels != Labels::None {
         if s.label_side == Position::Top {
             top += s.label_height + s.label_gap;
@@ -139,6 +152,34 @@ pub fn band(s: &Settings, plan: &Plan) -> (f64, f64) {
         }
     }
     (bottom, top)
+}
+
+// The sketch guide can be wholly on a dial even when a tick extends past
+// the rim or into a bore. Check the two ends before creating any features.
+fn check_dial_ticks(s: &Settings, p: &Placement, ends: &[Vec3]) -> Result<()> {
+    for batch in ends.chunks(252) {
+        let reply = run(
+            "inspect.classify_points",
+            json!({"body":p.body, "points":batch}),
+        )?;
+        let Some(hits) = reply["results"].as_array() else {
+            continue;
+        };
+        if let Some(index) = hits.iter().position(|hit| hit["class"] != "on") {
+            let reason = match s.alignment {
+                Position::Center if index % 6 >= 3 =>
+                    "A tick extends past the face. Choose Outer edge to put ticks inside the guide.",
+                Position::Center =>
+                    "A tick extends off the face toward the center. Choose Inner edge to put ticks outside the guide.",
+                Position::Outer | Position::Top =>
+                    "An inward tick extends off the face. Shorten the ticks or move the guide outward.",
+                Position::Inner | Position::Bottom =>
+                    "An outward tick extends off the face. Shorten the ticks or move the guide inward.",
+            };
+            return Err(invalid("alignment", reason));
+        }
+    }
+    Ok(())
 }
 
 fn label_width(label: &str, height: f64) -> f64 {
@@ -163,7 +204,8 @@ pub fn draw(s: &Settings, p: &Placement, plan: &Plan, wrap: Option<&Wrap>) -> Re
     let mut labels = Clearance::default();
     let mut label_count = 0;
     let mut previous = None;
-    let (bottom, top) = band(s, plan);
+    let (bottom, top) = band(s, p, plan);
+    let mut dial_ends = Vec::new();
     let height = s.label_height;
     let y = if s.label_side == Position::Top {
         top - height / 2.0
@@ -180,7 +222,7 @@ pub fn draw(s: &Settings, p: &Placement, plan: &Plan, wrap: Option<&Wrap>) -> Re
         } else {
             (s.minor_length, s.minor_width, "minor_width")
         };
-        let (lo, hi) = s.bounds(length);
+        let (lo, hi) = tick_bounds(s, p, length, width);
         let footprint = p.footprint(
             width,
             lo,
@@ -199,6 +241,11 @@ pub fn draw(s: &Settings, p: &Placement, plan: &Plan, wrap: Option<&Wrap>) -> Re
             None => p.point(distance, x, y),
         };
         let corners = [[-w, lo], [w, lo], [w, hi], [-w, hi]].map(|[x, y]| tick_point(x, y));
+        if matches!(p.surface, Surface::Dial) {
+            for y in [lo, hi] {
+                dial_ends.extend([-w, 0.0, w].map(|x| p.world.at(tick_point(x, y))));
+            }
+        }
         sketch.outline(&corners);
         if cone_numbers {
             sketch.pick(tick_point(0.0, mid));
@@ -235,5 +282,6 @@ pub fn draw(s: &Settings, p: &Placement, plan: &Plan, wrap: Option<&Wrap>) -> Re
         label_count += 1;
         previous = Some(label);
     }
+    check_dial_ticks(s, p, &dial_ends)?;
     Ok(sketch.finish(label_count))
 }

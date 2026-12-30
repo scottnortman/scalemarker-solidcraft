@@ -5,8 +5,8 @@ mod layout;
 mod numerals;
 
 use craft::plugin::types::{CommandFailure, FieldFailure, PluginError};
-use guide::Guide;
-use layout::{Plan, Settings, Units};
+use guide::{Guide, Surface};
+use layout::{Plan, Position, Settings, Units};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -43,6 +43,49 @@ fn run(command: &str, params: Value) -> Result<Value> {
 
 struct ScaleMarker;
 
+// A flat circle has radial sides. On a wall the ticks run along the axis
+// or slant, so changing the direction of travel must never swap their sides.
+fn position_fields(patch: &mut Value, dial: bool, position: &Position) {
+    // Preserve a chosen value when switching guides, including top/bottom
+    // supplied by scripts written before the dial had radial names.
+    let upper = match position {
+        Position::Top => "top",
+        Position::Outer => "outer",
+        _ if dial => "outer",
+        _ => "top",
+    };
+    let lower = match position {
+        Position::Bottom => "bottom",
+        Position::Inner => "inner",
+        _ if dial => "inner",
+        _ => "bottom",
+    };
+    let (upper_name, lower_name, above, below) = if dial {
+        ("Outer edge", "Inner edge", "Outside", "Inside")
+    } else {
+        ("Top of ticks", "Bottom of ticks", "Top", "Bottom")
+    };
+    patch["alignment"] = json!({"choices":[
+        {"const":"center","title":"Centerline"},
+        {"const":upper,"title":upper_name},
+        {"const":lower,"title":lower_name}
+    ]});
+    patch["label_side"] = json!({"choices":[
+        {"const":"top","title":above},
+        {"const":"bottom","title":below}
+    ]});
+    if dial {
+        let (hint, default_side) = match position {
+            Position::Outer | Position::Top => ("Ticks extend toward the center.", "bottom"),
+            Position::Inner | Position::Bottom => ("Ticks extend away from the center.", "top"),
+            Position::Center => ("Ticks extend equally on both sides of the guide.", "top"),
+        };
+        patch["alignment"]["hint"] = json!(hint);
+        // SolidCraft keeps an explicitly edited number side.
+        patch["label_side"]["default"] = json!(default_side);
+    }
+}
+
 impl exports::craft::plugin::entry::Guest for ScaleMarker {
     fn execute(_: String, params: String) -> Result<String> {
         let settings = Settings::parse(&params)?;
@@ -78,7 +121,25 @@ impl exports::craft::plugin::entry::Guest for ScaleMarker {
             if !drawing.profiles.is_empty() {
                 operation["profiles"] = Value::Array(drawing.profiles);
             }
-            run("solid.emboss", operation)?
+            match run("solid.emboss", operation) {
+                Err(PluginError::CommandFailed(error))
+                    if matches!(placement.surface, Surface::Dial)
+                        && error
+                            .reason
+                            .contains("not fitting the selected target face")
+                        && error.reason.contains("text \"") =>
+                {
+                    let side = if settings.label_side == Position::Top {
+                        "Inside"
+                    } else {
+                        "Outside"
+                    };
+                    return Err(invalid("label_side", format!(
+                        "Numbers extend off the face. Set Number side to {side}, or reduce the number height or gap."
+                    )));
+                }
+                result => result?,
+            }
         };
         let changed = emboss["changed_bodies"]
             .as_array()
@@ -112,6 +173,7 @@ impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
         // The hidden choice controls SolidCraft's dynamic field suffixes only.
         // Execution always derives units from the actual sketch geometry.
         let mut patch = json!({"guide_unit":{"visible":false},"start_angle":{"visible":false}});
+        position_fields(&mut patch, false, &Position::Center);
         let Ok(settings) = Settings::parse(&values) else {
             return Ok(patch.to_string());
         };
@@ -128,6 +190,11 @@ impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
                     json!({"visible":true,"hint":"0° starts at sketch +X. 90° starts at +Y."});
             }
             let placement = guide.locate(&settings)?;
+            position_fields(
+                &mut patch,
+                matches!(placement.surface, Surface::Dial),
+                &settings.alignment,
+            );
             patch["guide"] =
                 json!({"hint":format!("{} · {}", placement.body, placement.surface.name())});
             let available = units.available(&placement);

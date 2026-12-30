@@ -1,0 +1,31 @@
+{
+  "entry": "create",
+  "description": "A reversed arc 0.5 mm beyond a bore puts every tick and label on the outside.",
+  "design": "near-bore.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 3, "id": "a1"}],
+    "alignment": "inner",
+    "reverse": true
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "surface": "plane",
+        "units": "deg",
+        "ticks": 19,
+        "major_ticks": 4,
+        "labels": 4,
+        "closed": false
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "closed": true,
+          "volume_mm3": 10122.87625827078
+        }
+      ]
+    }
+  }
+}

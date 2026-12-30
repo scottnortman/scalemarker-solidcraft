@@ -1,7 +1,7 @@
 {
   "id": "scale-marker",
   "name": "Scale Marker",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "min_host_version": "0.78.0",
   "description": "Emboss or recess a graduated scale along a sketch line, arc or circle.",
   "capabilities": ["commands@0.2", "dialog@0.1"],
@@ -33,9 +33,8 @@
             "x-solidcraft-selection": {"version":1, "accept":["sketch_curve"]}
           },
           "alignment": {
-            "type":"string", "title":"Guide position", "default":"center",
-            "oneOf":[{"const":"center","title":"Centerline"},{"const":"top","title":"Top of ticks"},{"const":"bottom","title":"Bottom of ticks"}],
-            "description":"Top is left of a line as drawn, outward on a flat dial, and toward the positive sketch normal on a round wall."
+            "type":"string", "title":"Guide position", "default":"center", "x-solidcraft-choices":"hook",
+            "description":"On a flat dial, Outer edge puts ticks inside the guide and Inner edge puts them outside. Top is left of a line as drawn or toward the positive sketch normal on a round wall."
           },
           "start_angle": {
             "type":"number", "title":"Circle start angle", "unit":"deg", "default":0,
@@ -85,7 +84,11 @@
           "decimals": {"type":"integer","title":"Decimal places","minimum":0,"maximum":6,"default":2,"description":"Maximum number of places. Trailing zeros are trimmed.","x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}},
           "label_height": {"type":"number","title":"Number height","unit":"mm","default":2.5,"exclusiveMinimum":0,"x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}},
           "label_gap": {"type":"number","title":"Gap from ticks","unit":"mm","default":1,"exclusiveMinimum":0,"x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}},
-          "label_side": {"type":"string","title":"Number side","default":"top","oneOf":[{"const":"top","title":"Top"},{"const":"bottom","title":"Bottom"}],"x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}},
+          "label_side": {
+            "type":"string", "title":"Number side", "default":"top", "x-solidcraft-choices":"hook",
+            "description":"Numbers follow the tick direction on a flat dial until you choose a side.",
+            "x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}
+          },
           "flip_labels": {"type":"boolean","title":"Rotate numbers 180°","default":false,"x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}}
         }
       }

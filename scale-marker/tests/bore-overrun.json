@@ -1,0 +1,18 @@
+{
+  "entry": "create",
+  "description": "The inside end of the tick crosses the bore. Recommend the inner edge.",
+  "design": "near-bore.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 3, "id": "a1"}]
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "Inner edge",
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 10112.001353742147
+      }
+    }
+  }
+}

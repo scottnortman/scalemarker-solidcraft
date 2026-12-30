@@ -58,6 +58,8 @@ pub enum Labels {
 #[serde(rename_all = "lowercase")]
 pub enum Position {
     Center,
+    Outer,
+    Inner,
     #[default]
     Top,
     Bottom,
@@ -116,9 +118,9 @@ impl Settings {
 
     pub fn bounds(&self, length: f64) -> (f64, f64) {
         match self.alignment {
-            Position::Top => (-length, 0.0),
+            Position::Top | Position::Outer => (-length, 0.0),
             Position::Center => (-length / 2.0, length / 2.0),
-            Position::Bottom => (0.0, length),
+            Position::Bottom | Position::Inner => (0.0, length),
         }
     }
 }

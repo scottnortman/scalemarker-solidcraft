@@ -1,0 +1,30 @@
+{
+  "entry": "create",
+  "description": "A 124 mm guide near four plate edges puts every tick and number inward by changing only Guide position.",
+  "design": "near-rim.sc",
+  "params": {
+    "guide": [{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}],
+    "alignment": "outer"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "surface": "plane",
+        "units": "deg",
+        "ticks": 72,
+        "major_ticks": 12,
+        "labels": 12,
+        "closed": true
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "closed": true,
+          "volume_mm3": 312535.6502452917
+        }
+      ]
+    }
+  }
+}
