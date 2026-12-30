@@ -1,0 +1,52 @@
+{
+  "body": "Plate",
+  "closed": false,
+  "colored_faces": 43,
+  "feature": 4,
+  "features": [
+    3,
+    4
+  ],
+  "labels": 7,
+  "length_mm": 29.255208921928954,
+  "major_ticks": 7,
+  "params": {
+    "alignment": "outer",
+    "color": "#FFFFFF",
+    "decimals": 0,
+    "depth": 0.3,
+    "flip_labels": false,
+    "guide": [
+      {
+        "id": "c1",
+        "sketch": 2,
+        "type": "external_sketch_curve"
+      }
+    ],
+    "hide_guide": true,
+    "label_gap": 1,
+    "label_height": 2.5,
+    "label_side": "bottom",
+    "label_spacing": 2.4166666666666665,
+    "labels": "major",
+    "length": 14.5,
+    "major_length": 4,
+    "major_spacing": 2.4166666666666665,
+    "major_width": 0.22,
+    "minor_length": 2.5,
+    "minor_spacing": 0.48333333333333334,
+    "minor_width": 0.22,
+    "mode": "deboss",
+    "reverse": true,
+    "start": 0,
+    "start_angle": 90,
+    "stop": 30
+  },
+  "radius_mm": 115.6,
+  "sketch": 3,
+  "surface": "plane",
+  "ticks": 31,
+  "units": "deg",
+  "version": "0.5.0",
+  "warning": null
+}

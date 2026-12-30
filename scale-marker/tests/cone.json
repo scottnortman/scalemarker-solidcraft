@@ -9,6 +9,7 @@
     "minor_spacing": 10,
     "start": -2.5,
     "stop": 7.5,
+    "color": "#23507B",
     "alignment": "bottom"
   },
   "expect": {
@@ -18,6 +19,7 @@
         "units": "deg",
         "closed": false,
         "ticks": 7,
+        "colored_faces": 18,
         "major_ticks": 3,
         "labels": 3,
         "length_mm": 26.179938779914945

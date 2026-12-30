@@ -1,14 +1,17 @@
 # Scale Marker for SolidCraft
 
-Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.4.0.zip`. The plugin targets SolidCraft 0.78.0 or newer.
+Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.5.0.zip`. The plugin targets SolidCraft 0.78.0 or newer.
 
 ## Create a scale
 
 1. Draw the entire guide on a single face, clear of its edges and holes. Finish the sketch and make it visible. Construction geometry works too.
-2. Open **Scale Marker** and pick one line, circular arc or circle under **Sketch guide**. Check the detected body and surface under the picker.
+2. Open **Scale Marker → Create scale** and pick one line, circular arc or circle under **Sketch guide**. Check the detected body and surface under the picker.
 3. Choose the guide position, length and spacings. A length of **0** uses the full guide. For a partial scale, enter the desired distance or sweep.
 4. Set the relief, depth and the length and width of each tick size. Under **Numbers**, choose **On major ticks**, **Start and stop only** or **Ticks only**. The start and stop values can be negative, fractional or decreasing.
-5. Check the preview and choose **Create scale**. One Undo removes the entire operation. The generated sketch is hidden. Clear **Hide guide sketch after creation** to keep the source sketch visible.
+5. For white markings, enter `#FFFFFF` under **Tick geometry → Marking color**. Any six-digit `#RRGGBB` color works. Blank uses the body finish. This sets the CAD appearance on tick and numeral tops or recessed floors. The surrounding face and side walls keep their finish. Assign printer filaments separately in your slicer.
+6. Choose **Apply scale**. One Undo removes the entire operation. The generated sketch is hidden. Clear **Hide guide sketch after creation** to keep the source sketch visible.
+
+While SolidCraft runs the command, follow **Operations** at the bottom right. SolidCraft controls the popup's running message. The Operations row shows the current step, including tick and number counts, and a progress bar. Each step is a milestone. A single emboss or coloring operation can take several minutes on a dense dial. Use the row's cancel button to stop the run. Leaving **Preview** off avoids building the same dense scale twice.
 
 ### Guide position
 
@@ -67,9 +70,32 @@ Open the [interactive vernier demo](docs/angular-vernier.html) in a browser. The
 
 ## Editing and rebuilding
 
-The plugin takes the guide geometry at creation time. To change spacing or follow an edited guide, undo or remove the previous scale features, show the guide in the Browser and run Scale Marker again.
+1. Select **Scale** in the timeline or select its **Scale markings** sketch. Choose **Scale Marker → Edit scale**. A single saved scale can also be opened without selecting it. If there are several, select a saved scale in the list and choose **Continue**.
+2. Check the **Editing feature** number. Adjust the settings and choose **Apply scale**. To remove a marking color, clear the color field. A change to the guide itself takes effect when you reapply the scale.
+3. The plugin rebuilds at the original location in history and restores the history marker. The sketch and feature IDs stay the same. One Undo reverses the update. A failed update leaves the previous scale in place.
+
+SolidCraft 0.78 reserves double-click for its native editor. Use the plug-in command for scale settings. It reads settings saved by Scale Marker 0.5.0 and later. Earlier scales have only native features. To adopt the new workflow for an earlier scale, keep a backup, remove the old markings and run **Create scale** again from its guide.
+
+Keep the generated features together, unsuppressed and before the history marker. The guide must exist at the original scale position. Use a new scale for another body or to switch between a shallow conical wrap and a direct emboss. The stored settings describe the last plug-in operation. Direct edits to native features do not update them.
 
 Flat faces, cylinders and steep cones use a **Scale markings** sketch and a **Scale** Emboss feature. Shallow cones use a temporary wrap cylinder and two conical limits to keep the depth normal to the face. The final **Scale** combine consumes the temporary bodies. The generated sketch uses native text on flats and cylinders and projected numeral outlines on cones.
+
+## Save or reuse a configuration
+
+Each successful operation saves its JSON in the design. Save the `.sc` file to keep it. **Scale Marker → Scale JSON** lets you choose a saved scale. Leave **Action** on **Show JSON** and choose **Continue** to view the configuration. The JSON includes the feature IDs, target, guide units, mark counts, color and inputs under `params`.
+
+To write a standalone JSON file, run the included PowerShell script with SolidCraft CLI installed. This reads a saved design without changing it or granting the plugin folder access.
+
+```powershell
+.\Export-ScaleConfig.ps1 .\dial.sc
+.\Export-ScaleConfig.ps1 .\dial.sc .\fixed-scale.json -Feature 4
+```
+
+The first command writes an array to `dial.scales.json`. The second writes a single record for feature 4. Use your actual timeline ID. The script refuses to replace an existing file unless you pass `-Force`.
+
+The [fixed outer scale](examples/fixed-scale.json) and [inner vernier](examples/inner-vernier.json) are exports from separate test designs with 116 mm and 115.6 mm reading radii. Both use 0.22 mm white lines recessed 0.3 mm. The fixed dial has 720 ticks and 72 numbers. The 14.5° vernier has 30 intervals and seven numbers. These radii leave room for the outer numbers on a 250 mm plate and maintain the demo's 0.4 mm gap.
+
+For automation, call the `config` entry with a string ID such as `{"scale":"4"}`. Pass its `params` object to `create` to build a new scale, replacing `guide` with the destination sketch curve. To update the original, include the numeric `edit_id` equal to its `feature` in those parameters. The `edit` entry opens a desktop form and requires an interactive session.
 
 ## Build and test
 

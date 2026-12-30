@@ -1,0 +1,13 @@
+{
+  "entry": "edit",
+  "description": "Plain native emboss features have no saved plug-in inputs.",
+  "design": "plate.sc",
+  "params": {},
+  "expect": {
+    "error": "invalid_input",
+    "message": "No saved scales",
+    "model": {
+      "body_count": 1
+    }
+  }
+}

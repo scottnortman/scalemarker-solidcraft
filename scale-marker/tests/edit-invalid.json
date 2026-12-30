@@ -1,0 +1,26 @@
+{
+  "entry": "create",
+  "description": "Reject an invalid edit without removing the old emboss.",
+  "design": "white.sc",
+  "params": {
+    "guide": [
+      {
+        "id": "l1",
+        "sketch": 2,
+        "type": "external_sketch_curve"
+      }
+    ],
+    "edit_id": 4,
+    "major_spacing": 7
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "whole multiple",
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 30010.2
+      }
+    }
+  }
+}

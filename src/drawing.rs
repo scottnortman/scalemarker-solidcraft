@@ -49,7 +49,18 @@ impl Sketch {
         }));
     }
 
-    fn finish(self, labels: usize) -> Drawing {
+    fn finish(mut self, labels: usize, replacing: bool) -> Drawing {
+        // sketch.replace only copies links with owned geometry. Before the
+        // host evaluates the text, a linked anchor lets it keep each number.
+        // Evaluation replaces that point with the native glyph geometry.
+        if replacing {
+            for link in &self.text {
+                self.points.push(json!({
+                    "id":format!("p{}",self.points.len()), "pos":link["source"]["at"],
+                    "fixed":true, "link":link["id"]
+                }));
+            }
+        }
         let sketch = json!({
             "counters":{"l":self.lines.len(), "p":self.points.len()-1, "j":self.text.len()},
             "constraints":[], "points":self.points, "curves":self.lines, "links":self.text
@@ -283,5 +294,5 @@ pub fn draw(s: &Settings, p: &Placement, plan: &Plan, wrap: Option<&Wrap>) -> Re
         previous = Some(label);
     }
     check_dial_ticks(s, p, &dial_ends)?;
-    Ok(sketch.finish(label_count))
+    Ok(sketch.finish(label_count, s.edit_id != 0))
 }

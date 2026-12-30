@@ -1,0 +1,28 @@
+{
+  "entry": "config",
+  "description": "A read-only request recovers the scale after saving and reopening.",
+  "design": "white.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "feature": 4,
+        "sketch": 3,
+        "body": "Plate",
+        "colored_faces": 41,
+        "ticks": 41,
+        "params": {
+          "color": "#FFFFFF",
+          "minor_spacing": 2,
+          "labels": "none"
+        }
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 30010.2
+      }
+    }
+  }
+}

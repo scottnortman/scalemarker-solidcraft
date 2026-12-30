@@ -8,6 +8,7 @@
     "reverse": true,
     "labels": "none",
     "mode": "deboss",
+    "color": "#FFFFFF",
     "major_spacing": 30,
     "minor_spacing": 5
   },
@@ -18,6 +19,7 @@
         "units": "deg",
         "closed": true,
         "ticks": 72,
+        "colored_faces": 72,
         "major_ticks": 12,
         "length_mm": 157.07963267948966
       }

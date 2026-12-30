@@ -1,4 +1,4 @@
-use crate::{guide::Placement, invalid, Result};
+use crate::{guide::Guide, invalid, Result};
 use serde::Deserialize;
 use std::f64::consts::TAU;
 
@@ -28,13 +28,6 @@ impl Units {
         match self {
             Self::Mm => (10.0, 2.0),
             Self::Deg => (30.0, 5.0),
-        }
-    }
-
-    pub fn available(self, guide: &Placement) -> f64 {
-        match self {
-            Self::Mm => guide.available,
-            Self::Deg => (guide.available / guide.radius).to_degrees(),
         }
     }
 
@@ -75,6 +68,10 @@ pub struct GuidePick {
 
 #[derive(Deserialize)]
 pub struct Settings {
+    #[serde(default)]
+    pub edit_id: u64,
+    #[serde(default)]
+    pub color: String,
     pub guide: [GuidePick; 1],
     pub alignment: Position,
     #[serde(default)]
@@ -185,9 +182,9 @@ fn intervals(span: f64, pitch: f64, field: &str, units: Units) -> Result<usize> 
 }
 
 impl Plan {
-    pub fn new(s: &Settings, p: &Placement) -> Result<Self> {
-        let units = Units::for_guide(p.round());
-        let available = units.available(p);
+    pub fn new(s: &Settings, guide: &Guide, radius: f64) -> Result<Self> {
+        let units = Units::for_guide(guide.round());
+        let available = guide.available();
         let length = if s.length == 0.0 { available } else { s.length };
         if length > available * (1.0 + 1e-8) {
             return Err(invalid(
@@ -217,8 +214,8 @@ impl Plan {
             Labels::Ends => Some(majors.saturating_mul(per_major)),
             Labels::None => None,
         };
-        let span = units.mm(length.min(available), p.radius);
-        let closed = p.circle && (TAU * p.radius - span).abs() <= p.available * 1e-8;
+        let span = units.mm(length.min(available), radius);
+        let closed = guide.circle && (TAU * radius - span).abs() <= TAU * radius * 1e-8;
         let intervals = majors.saturating_mul(per_major);
         let count = intervals.saturating_add(usize::from(!closed));
         if count > 2000 {

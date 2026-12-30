@@ -1,32 +1,41 @@
 {
   "id": "scale-marker",
   "name": "Scale Marker",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "min_host_version": "0.78.0",
   "description": "Emboss or recess a graduated scale along a sketch line, arc or circle.",
-  "capabilities": ["commands@0.2", "dialog@0.1"],
+  "capabilities": ["commands@0.2", "dialog@0.1", "storage@0.1", "forms@0.1"],
   "runtime": {
     "module": "scale-marker.wasm",
+    "data_format": 1,
     "limits": { "fuel": 1500000000, "memory_mib": 64, "deadline_ms": 5000 },
     "commands": [
       "sketch.inspect", "inspect.measure", "model.faces", "model.edges", "inspect.classify_points",
-      "timeline.add", "solid.emboss",
+      "timeline.add", "solid.emboss", "model.select", "appearance.assign", "appearance.list",
+      "storage.get", "storage.set", "selection.get", "document.inspect", "timeline.inspect",
+      "timeline.rollback", "timeline.edit", "sketch.replace", "timeline.delete", "timeline.redefine",
       "solid.cylinder", "solid.cone", "solid.combine", "browser.visibility"
     ],
+    "ribbon_groups": [{"label":"Scale Marker","icon":"scale.svg","entries":["create","edit","config"]}],
     "entries": [{
       "name": "create",
       "effect": "edit",
       "dialog_hook": true,
-      "slots": [{"kind":"ribbon", "name":"Model", "label":"Scale Marker"}],
+      "slots": [{"kind":"ribbon", "name":"Model", "label":"Create scale"}],
       "input_schema": {
         "type": "object",
         "additionalProperties": false,
         "required": ["guide"],
         "x-solidcraft-field-order": "declared",
         "x-solidcraft-sections": "collapsible",
-        "x-solidcraft-submit-label": "Create scale",
+        "x-solidcraft-submit-label": "Apply scale",
         "x-solidcraft-icon": "scale.svg",
         "properties": {
+          "edit_id": {
+            "type":"integer", "title":"Editing feature", "minimum":0, "default":0,
+            "x-solidcraft-enabled-when":{"any":[]},
+            "description":"The existing Scale feature to update. A new scale uses 0."
+          },
           "guide": {
             "type": "array", "title": "Sketch guide", "minItems": 1, "maxItems": 1,
             "description": "Pick a finished sketch line, arc or circle lying entirely on one face. On a cylinder or cone, match the wall axis and radius at the scale height.",
@@ -70,6 +79,10 @@
             "oneOf":[{"const":"emboss","title":"Raised"},{"const":"deboss","title":"Recessed"}]
           },
           "depth": {"type":"number","title":"Emboss depth","unit":"mm","default":0.3,"exclusiveMinimum":0,"description":"Height or depth normal to the target surface, for ticks and numbers."},
+          "color": {
+            "type":"string","title":"Marking color","default":"",
+            "description":"Enter #RRGGBB, e.g. #FFFFFF for white, or leave blank for the body finish. Colors tick and number tops or recessed floors."
+          },
           "major_length": {"type":"number","title":"Major tick length","unit":"mm","default":4,"exclusiveMinimum":0},
           "major_width": {"type":"number","title":"Major tick width","unit":"mm","default":0.5,"exclusiveMinimum":0},
           "minor_length": {"type":"number","title":"Minor tick length","unit":"mm","default":2,"exclusiveMinimum":0,"x-solidcraft-visible-when":{"not":{"field":"minor_spacing","eq":0}}},
@@ -95,6 +108,22 @@
             "x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}
           },
           "flip_labels": {"type":"boolean","title":"Rotate numbers 180°","default":false,"x-solidcraft-visible-when":{"not":{"field":"labels","eq":"none"}}}
+        }
+      }
+    }, {
+      "name":"edit", "effect":"read",
+      "slots":[{"kind":"ribbon","name":"Model","label":"Edit scale"}],
+      "input_schema":{"type":"object","additionalProperties":false,"properties":{},"x-solidcraft-dialog":false}
+    }, {
+      "name":"config", "effect":"read", "dialog_hook":true,
+      "slots":[{"kind":"ribbon","name":"Model","label":"Scale JSON"}],
+      "input_schema":{
+        "type":"object","additionalProperties":false,"x-solidcraft-submit-label":"Continue",
+        "properties":{
+          "scale":{"type":"string","title":"Saved scale","x-solidcraft-choices":"hook"},
+          "action":{"type":"string","title":"Action","default":"json","oneOf":[
+            {"const":"json","title":"Show JSON"},{"const":"edit","title":"Edit scale"}
+          ]}
         }
       }
     }]

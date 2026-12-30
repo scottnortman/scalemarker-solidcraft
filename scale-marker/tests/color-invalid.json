@@ -1,0 +1,25 @@
+{
+  "entry": "create",
+  "description": "Validate color before building geometry.",
+  "design": "plate.sc",
+  "params": {
+    "guide": [
+      {
+        "id": "l1",
+        "sketch": 2,
+        "type": "external_sketch_curve"
+      }
+    ],
+    "color": "white"
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "#RRGGBB",
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 30000
+      }
+    }
+  }
+}

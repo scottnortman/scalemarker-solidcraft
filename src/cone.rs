@@ -5,7 +5,7 @@
 use crate::drawing::{band, Drawing, Point};
 use crate::guide::{Placement, Plane, Surface, Vec3};
 use crate::layout::{Plan, Settings};
-use crate::{failed, invalid, read, run, Result};
+use crate::{failed, history::Build, invalid, progress, read, run, Result};
 use serde_json::{json, Value};
 use std::f64::consts::FRAC_1_SQRT_2;
 
@@ -107,6 +107,7 @@ impl Wrap {
 
     pub fn build(
         &self,
+        build: &mut Build,
         s: &Settings,
         p: &Placement,
         drawing: &Drawing,
@@ -116,7 +117,8 @@ impl Wrap {
         let axis = p.world.normal();
         let base = p.world.origin + axis * self.bottom;
         let height = self.top - self.bottom;
-        let cylinder = run(
+        progress(0.42, "Generating cone wrap…");
+        let cylinder = build.solid(
             "solid.cylinder",
             json!({
                 "axis":axis, "base":base, "height":height, "radius":self.radius, "operation":"new",
@@ -133,7 +135,7 @@ impl Wrap {
         if !drawing.profiles.is_empty() {
             emboss["profiles"] = json!(drawing.profiles);
         }
-        run("solid.emboss", emboss)?;
+        build.solid("solid.emboss", emboss)?;
 
         // An offset measured normal to the cone has radial size d/cos.
         // Overlap the original surface slightly for a robust final boolean.
@@ -141,8 +143,9 @@ impl Wrap {
         let direction = if raised { outward } else { -outward };
         let depth = direction * s.depth / self.cos;
         let overlap = -direction * (s.depth * 0.1).min(0.01);
-        let trim = |offset: f64, operation: &str, name: &str| {
-            run(
+        progress(0.58, "Trimming conical markings…");
+        let mut trim = |offset: f64, operation: &str, name: &str| {
+            build.solid(
                 "solid.cone",
                 json!({
                     "axis":axis, "base":base-axis*0.05, "height":height+0.1,
@@ -156,7 +159,8 @@ impl Wrap {
         let cut = trim(depth.min(overlap), "cut", "Scale inner limit")?;
         let mut tools: Vec<String> = read(&cut["created_bodies"], "guide")?;
         tools.push(tool.to_string());
-        let result = run(
+        progress(0.72, "Applying conical markings…");
+        let result = build.solid(
             "solid.combine",
             json!({
                 "name":"Scale", "target":p.body, "tools":tools,

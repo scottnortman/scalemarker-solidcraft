@@ -23,6 +23,15 @@ interface commands {
     run: func(command: string, args: json) -> result<json, plugin-error>;
 }
 
+interface control {
+    progress: func(fraction: f32, message: string);
+}
+
+interface forms {
+    use types.{json, plugin-error};
+    open: func(entry: string, params: json) -> result<_, plugin-error>;
+}
+
 interface entry {
     use types.{json, plugin-error};
     execute: func(entry: string, params: json) -> result<json, plugin-error>;
@@ -35,6 +44,8 @@ interface dialog-provider {
 
 world command-dialog-plugin {
     import commands;
+    import control;
+    import forms;
     export entry;
     export dialog-provider;
 }

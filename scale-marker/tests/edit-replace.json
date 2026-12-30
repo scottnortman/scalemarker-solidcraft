@@ -1,0 +1,53 @@
+{
+  "entry": "create",
+  "description": "Change 41 raised white ticks to 17 recessed ticks with 5 native numbers. Their 9 digits add 9 colored faces. Keep the original feature IDs.",
+  "design": "white.sc",
+  "params": {
+    "guide": [
+      {
+        "id": "l1",
+        "sketch": 2,
+        "type": "external_sketch_curve"
+      }
+    ],
+    "edit_id": 4,
+    "mode": "deboss",
+    "depth": 0.45,
+    "labels": "major",
+    "stop": 80,
+    "minor_spacing": 5,
+    "label_spacing": 20,
+    "color": "#1c88ab"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "sketch": 3,
+        "feature": 4,
+        "ticks": 17,
+        "labels": 5,
+        "colored_faces": 26,
+        "params": {
+          "depth": 0.45,
+          "mode": "deboss",
+          "color": "#1c88ab"
+        }
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "bodies": [
+        {
+          "closed": true,
+          "bbox": {
+            "max": [
+              50,
+              30,
+              5
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

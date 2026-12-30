@@ -1,9 +1,13 @@
+mod color;
 mod cone;
 mod drawing;
 mod guide;
+mod history;
 mod layout;
 mod numerals;
+mod saved;
 
+use craft::plugin::control::progress;
 use craft::plugin::types::{CommandFailure, FieldFailure, PluginError};
 use guide::{Guide, Surface};
 use layout::{Labels, Plan, Position, Settings, Units};
@@ -87,32 +91,55 @@ fn position_fields(patch: &mut Value, dial: bool, position: &Position) {
 }
 
 impl exports::craft::plugin::entry::Guest for ScaleMarker {
-    fn execute(_: String, params: String) -> Result<String> {
+    fn execute(entry: String, params: String) -> Result<String> {
+        if entry != "create" {
+            return saved::show(&entry, &params);
+        }
+        progress(0.01, "Generating scale…");
         let settings = Settings::parse(&params)?;
+        let color = settings.color.trim();
+        color::validate(color)?;
+        let store = saved::get()?;
+        let old = if settings.edit_id != 0 {
+            progress(0.03, "Preparing to update the scale…");
+            Some(saved::lookup(&store, settings.edit_id)?)
+        } else {
+            None
+        };
+        let mut build = history::Build::begin(old)?;
+        // Spot overrides persist across rollback. Clearing them here avoids
+        // resolving every old color against thousands of embossed faces.
+        if let Some(record) = old {
+            color::clear(record, &store["colors"][settings.edit_id.to_string()])?;
+        }
+        progress(0.07, "Checking the guide and target face…");
         let guide = Guide::load(&settings)?;
         let placement = guide.locate(&settings)?;
-        let plan = Plan::new(&settings, &placement)?;
+        if old.is_some_and(|r| r["body"] != placement.body) {
+            return Err(invalid(
+                "guide",
+                "An edited scale must stay on its original body.",
+            ));
+        }
+        let plan = Plan::new(&settings, &guide, placement.radius)?;
+        progress(
+            0.16,
+            &format!("Generating {} ticks and laying out numbers…", plan.count),
+        );
         let wrap = cone::Wrap::new(&settings, &placement, &plan)?;
         let drawing = drawing::draw(&settings, &placement, &plan, wrap.as_ref())?;
         let plane = match &wrap {
             Some(tool) => tool.tangent_plane(placement.plane),
             None => placement.plane,
         };
-        let add = run(
-            "timeline.add",
-            json!({
-                "feature": {
-                    "type":"sketch", "name":"Scale markings",
-                    "plane":{"type":"custom", "plane":plane},
-                    "sketch":drawing.sketch
-                }
-            }),
+        progress(0.28, "Building the markings sketch…");
+        let sketch = build.sketch(
+            json!({"type":"custom","plane":plane}),
+            &drawing.sketch,
+            wrap.is_some(),
         )?;
-        let sketch = add["feature"]
-            .as_u64()
-            .ok_or_else(|| failed("timeline.add", "Missing sketch ID"))?;
         let emboss = if let Some(tool) = wrap {
-            tool.build(&settings, &placement, &drawing, sketch)?
+            tool.build(&mut build, &settings, &placement, &drawing, sketch)?
         } else {
             let mut operation = json!({
                 "name":"Scale", "sketch":sketch, "face":placement.pick,
@@ -121,7 +148,19 @@ impl exports::craft::plugin::entry::Guest for ScaleMarker {
             if !drawing.profiles.is_empty() {
                 operation["profiles"] = Value::Array(drawing.profiles);
             }
-            match run("solid.emboss", operation) {
+            let action = if settings.mode == "emboss" {
+                "Raising"
+            } else {
+                "Recessing"
+            };
+            progress(
+                0.45,
+                &format!(
+                    "{action} {} ticks and {} numbers…",
+                    plan.count, drawing.labels
+                ),
+            );
+            match build.solid("solid.emboss", operation) {
                 Err(PluginError::CommandFailed(error))
                     if matches!(placement.surface, Surface::Dial)
                         && error
@@ -144,39 +183,76 @@ impl exports::craft::plugin::entry::Guest for ScaleMarker {
         let changed = emboss["changed_bodies"]
             .as_array()
             .is_some_and(|bodies| bodies.iter().any(|body| body == &placement.body));
-        if !changed {
+        if old.is_none() && !changed {
             return Err(invalid(
                 "guide",
                 "The scale missed the body. Check the guide height and the tick lengths.",
             ));
         }
+        if !color.is_empty() {
+            progress(0.83, "Finding tick and number faces…");
+        }
+        let points = color::apply(&placement, &build.ids, color, plan.count + drawing.labels)?;
+        if old.is_some() {
+            progress(0.9, "Rebuilding the rest of the design…");
+        }
+        build.finish()?;
         let mut hidden = vec![sketch];
         if settings.hide_guide {
             hidden.push(settings.guide[0].sketch);
+        } else if old.is_some_and(|r| r["params"]["hide_guide"] == true) {
+            run(
+                "browser.visibility",
+                json!({"items":[settings.guide[0].sketch],"visible":true}),
+            )?;
         }
         run(
             "browser.visibility",
             json!({"items":hidden,"visible":false}),
         )?;
-        Ok(json!({
+        progress(0.96, "Saving scale settings…");
+        let mut inputs: Value = serde_json::from_str(&params).map_err(|e| invalid("params", e))?;
+        for field in ["guide_unit", "edit_id"] {
+            inputs.as_object_mut().unwrap().remove(field);
+        }
+        inputs["color"] = json!(color);
+        let mut result = json!({
+            "version":env!("CARGO_PKG_VERSION"),"params":inputs,"features":build.ids,
+            "colored_faces":points.as_array().unwrap().len(),
             "sketch":sketch, "feature":emboss["feature"], "body":placement.body,
             "surface":placement.surface.name(), "units":Units::for_guide(guide.round()).suffix(),
             "ticks":plan.count, "major_ticks":plan.major_count(), "labels":drawing.labels,
             "length_mm":plan.span, "closed":plan.closed, "warning":emboss["warning"]
-        })
-        .to_string())
+        });
+        if guide.round() {
+            result["radius_mm"] = json!(placement.radius);
+        }
+        saved::save(store, &result, points)?;
+        progress(1.0, "Scale complete");
+        Ok(result.to_string())
     }
 }
 
 impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
-    fn update_fields(_: String, values: String) -> Result<String> {
+    fn update_fields(entry: String, values: String) -> Result<String> {
+        if entry == "config" {
+            return saved::fields();
+        }
         // The hidden choice controls SolidCraft's dynamic field suffixes only.
         // Execution always derives units from the actual sketch geometry.
-        let mut patch = json!({"guide_unit":{"visible":false},"start_angle":{"visible":false}});
+        let mut patch = json!({"guide_unit":{"visible":false},"start_angle":{"visible":false},"edit_id":{"visible":false}});
         position_fields(&mut patch, false, &Position::Center);
         let Ok(settings) = Settings::parse(&values) else {
             return Ok(patch.to_string());
         };
+        if settings.edit_id != 0 {
+            patch["edit_id"] =
+                json!({"visible":true,"enabled":false,"hint":"Apply updates this scale in place."});
+        }
+        patch["color"]["hint"] = json!(match color::validate(settings.color.trim()) {
+            Ok(()) => "#RRGGBB for tops or floors. Blank uses the body finish.",
+            Err(_) => "⚠ Enter a hex color such as #FFFFFF or clear the field.",
+        });
         let info = Guide::load(&settings).and_then(|guide| {
             let units = Units::for_guide(guide.round());
             patch["guide_unit"]["value"] = json!(units.suffix());
@@ -192,20 +268,36 @@ impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
                 patch["start_angle"] =
                     json!({"visible":true,"hint":"0° starts at sketch +X. 90° starts at +Y."});
             }
-            let placement = guide.locate(&settings)?;
+            // During an edit the old relief covers the guide. Use the saved
+            // surface only for UI hints. Preview and Apply recheck geometry
+            // at the original point in history, before the emboss.
+            let (body, surface): (String, String) = if settings.edit_id != 0 {
+                let store = saved::get()?;
+                let record = saved::lookup(&store, settings.edit_id).map_err(|_| {
+                    invalid("edit_id", "The selected scale is no longer available.")
+                })?;
+                (
+                    read(&record["body"], "guide")?,
+                    read(&record["surface"], "guide")?,
+                )
+            } else {
+                let p = guide.locate(&settings)?;
+                (p.body, p.surface.name().to_owned())
+            };
             position_fields(
                 &mut patch,
-                matches!(placement.surface, Surface::Dial),
+                guide.round() && surface == "plane",
                 &settings.alignment,
             );
-            patch["guide"] =
-                json!({"hint":format!("{} · {}", placement.body, placement.surface.name())});
-            let available = units.available(&placement);
+            let hint =
+                format!("{body} · {surface}. Follow progress in Operations at bottom right.");
+            patch["guide"] = json!({"hint":hint});
+            let available = guide.available();
             let span = if guide.round() {
                 format!(
                     "{}° ({} mm)",
                     layout::number(available, 8),
-                    layout::number(placement.available, 3)
+                    layout::number(guide.length_mm(), 3)
                 )
             } else {
                 format!("{} mm", layout::number(available, 8))
@@ -213,7 +305,7 @@ impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
             patch["length"] = json!({"hint": format!(
                 "Full guide {span}. Enter 0 to use it all."
             )});
-            let plan = Plan::new(&settings, &placement)?;
+            let plan = Plan::new(&settings, &guide, guide.radius)?;
             if settings.labels == Labels::Major {
                 patch["label_spacing"]["hint"] = json!(plan.number_hint(&settings));
             }

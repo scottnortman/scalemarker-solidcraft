@@ -101,9 +101,7 @@ pub struct Placement {
     pub world: Plane,
     pub body: String,
     pub pick: Vec3,
-    pub available: f64,
     pub radius: f64,
-    pub circle: bool,
     pub direction: f64,
 }
 
@@ -112,7 +110,7 @@ pub struct Guide {
     local: Plane,
     origin: Vec3,
     first: Vec3,
-    radius: f64,
+    pub radius: f64,
     span: f64,
     pub circle: bool,
 }
@@ -207,6 +205,22 @@ impl Guide {
         self.origin + (self.first * t.cos() + side * t.sin()) * self.radius
     }
 
+    pub fn available(&self) -> f64 {
+        if self.round() {
+            self.span.to_degrees()
+        } else {
+            self.span
+        }
+    }
+
+    pub fn length_mm(&self) -> f64 {
+        if self.round() {
+            self.span * self.radius
+        } else {
+            self.span
+        }
+    }
+
     pub fn locate(&self, s: &Settings) -> Result<Placement> {
         // Filter in world space. Any containing body must include the midpoint.
         let sweep = if s.reverse { -self.span } else { self.span };
@@ -281,12 +295,7 @@ impl Guide {
         points: &[Vec3],
     ) -> Result<bool> {
         const CLEARANCE: f64 = 0.00002;
-        let length = if self.round() {
-            self.radius * self.span
-        } else {
-            self.span
-        };
-        let reach = length / (2 * (points.len() - 1)) as f64 + CLEARANCE;
+        let reach = self.length_mm() / (2 * (points.len() - 1)) as f64 + CLEARANCE;
         let pick = &s.guide[0];
         let edges = run("model.edges", json!({"body":body}))?;
         for edge in edges["edges"]
@@ -440,8 +449,6 @@ impl Placement {
             radius,
             pick,
             direction,
-            circle: guide.circle,
-            available: guide.span * radius,
             body,
         })
     }
