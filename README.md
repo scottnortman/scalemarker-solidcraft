@@ -1,6 +1,6 @@
 # Scale Marker for SolidCraft
 
-Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.5.2.zip`. The plugin targets SolidCraft 0.78.0 or newer.
+Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.5.3.zip`. The plugin targets SolidCraft 0.78.0 or newer.
 
 ## Create a scale
 
@@ -11,7 +11,9 @@ Scale Marker creates raised or recessed graduations on a flat face, cylinder or 
 5. For white markings, enter `#FFFFFF` under **Tick geometry → Marking color**. Any six-digit `#RRGGBB` color works. Blank uses the body finish. This sets the CAD appearance on tick and numeral tops or recessed floors. The surrounding face and side walls keep their finish. Assign printer filaments separately in your slicer.
 6. Check **Preview** at the bottom of the form to see changes. Choose **Apply scale** to build the full relief. One Undo removes the entire operation. The generated sketch is hidden. Clear **Hide guide sketch after creation** to keep the source sketch visible.
 
-While SolidCraft runs the command, follow **Operations** at the bottom right. SolidCraft controls the popup's running message. The Operations row shows the current step, including tick and number counts, and a progress bar. Each step is a milestone. A single emboss or coloring operation can take several minutes on a dense dial. Use the row's cancel button to stop the run.
+Follow **Operations** at the bottom right. The bar shows the current step. It can pause while SolidCraft builds the relief on a dense dial. During coloring, the row shows how many marking faces are complete and updates after each batch. A number can have several faces. Use the row's cancel button to stop the run.
+
+For a faster trial, leave **Marking color** blank. This skips the face lookup and coloring and keeps the relief geometry and the body finish. Use **Fast layout** to try different spacings or colors before applying the scale.
 
 ### Preview a scale
 
@@ -124,8 +126,11 @@ cargo install --locked wasm-tools --root target/tools
 .\build.ps1
 solidcraft-cli plugin test scale-marker --require-cases
 .\tests\preview.ps1
+.\tests\color.ps1
 ```
 
 The build accepts `-WasmTools` and `-SolidCraftCli` for tools in other locations. It checks both the plugin folder and the ZIP. The host tests use the example parts in `scale-marker/tests` in a scratch installation. The release archive includes the manifest, icon and compiled WebAssembly component.
+
+The color test checks a 45° arc, including Undo, Redo and a change to the scale with an unrelated face color on the same body. Run `.\tests\color.ps1 -Full` for a longer benchmark. It measures the create command on the [fixed dial](examples/fixed-scale.json) and checks all 914 recessed faces against the saved color assignments. Both tests use a new plate in the CLI and leave open designs alone.
 
 The WIT interface is a subset of [SolidCraft’s plugin API](https://github.com/tangency-labs/solidcraft/blob/v0.78.0/crates/craft-plugin/wit/plugin.wit). See [the plugin guide](https://github.com/tangency-labs/solidcraft/blob/v0.78.0/docs/plugins.md) for host behavior and [the upstream license](wit/LICENSE-MIT) for attribution.

@@ -227,12 +227,9 @@ impl exports::craft::plugin::entry::Guest for ScaleMarker {
             })
             .to_string());
         }
-        if !color.is_empty() {
-            progress(0.83, "Finding tick and number faces…");
-        }
         let points = color::apply(&placement, &build.ids, color, plan.count + drawing.labels)?;
         if old.is_some() {
-            progress(0.9, "Rebuilding the rest of the design…");
+            progress(0.95, "Rebuilding the rest of the design…");
         }
         build.finish()?;
         let mut hidden = vec![sketch];
@@ -292,7 +289,8 @@ impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
             "Preview shows the surface layout. Apply builds the full relief."
         });
         patch["color"]["hint"] = json!(match color::validate(settings.color.trim()) {
-            Ok(()) => "#RRGGBB for tops or floors. Blank uses the body finish.",
+            Ok(()) =>
+                "#RRGGBB for tops or floors. Leave blank for a faster build with the body finish.",
             Err(_) => "⚠ Enter a hex color such as #FFFFFF or clear the field.",
         });
         let info = Guide::load(&settings).and_then(|guide| {
