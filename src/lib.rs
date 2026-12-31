@@ -5,6 +5,7 @@ mod guide;
 mod history;
 mod layout;
 mod numerals;
+mod preview;
 mod saved;
 
 use craft::plugin::control::progress;
@@ -95,11 +96,23 @@ impl exports::craft::plugin::entry::Guest for ScaleMarker {
         if entry != "create" {
             return saved::show(&entry, &params);
         }
-        progress(0.01, "Generating scale…");
+        let preview = run("plugin.preview", json!({}))?["preview"] == true;
+        progress(
+            0.01,
+            if preview {
+                "Preparing preview…"
+            } else {
+                "Generating scale…"
+            },
+        );
         let settings = Settings::parse(&params)?;
         let color = settings.color.trim();
         color::validate(color)?;
-        let store = saved::get()?;
+        let store = if preview && settings.edit_id == 0 {
+            Value::Null
+        } else {
+            saved::get()?
+        };
         let old = if settings.edit_id != 0 {
             progress(0.03, "Preparing to update the scale…");
             Some(saved::lookup(&store, settings.edit_id)?)
@@ -109,7 +122,7 @@ impl exports::craft::plugin::entry::Guest for ScaleMarker {
         let mut build = history::Build::begin(old)?;
         // Spot overrides persist across rollback. Clearing them here avoids
         // resolving every old color against thousands of embossed faces.
-        if let Some(record) = old {
+        if let Some(record) = old.filter(|_| !preview) {
             color::clear(record, &store["colors"][settings.edit_id.to_string()])?;
         }
         progress(0.07, "Checking the guide and target face…");
@@ -127,7 +140,24 @@ impl exports::craft::plugin::entry::Guest for ScaleMarker {
             &format!("Generating {} ticks and laying out numbers…", plan.count),
         );
         let wrap = cone::Wrap::new(&settings, &placement, &plan)?;
-        let drawing = drawing::draw(&settings, &placement, &plan, wrap.as_ref())?;
+        let mut overlay =
+            (preview && settings.preview_detail != "exact").then(preview::Mesh::default);
+        let drawing = drawing::draw(
+            &settings,
+            &placement,
+            &plan,
+            wrap.as_ref(),
+            overlay.as_mut(),
+        )?;
+        if let Some(mesh) = overlay {
+            build.preview_base()?;
+            let triangles = mesh.show(color)?;
+            return Ok(json!({
+                "preview":"layout","body":placement.body,"ticks":plan.count,
+                "major_ticks":plan.major_count(),"labels":drawing.labels,"triangles":triangles
+            })
+            .to_string());
+        }
         let plane = match &wrap {
             Some(tool) => tool.tangent_plane(placement.plane),
             None => placement.plane,
@@ -189,6 +219,14 @@ impl exports::craft::plugin::entry::Guest for ScaleMarker {
                 "The scale missed the body. Check the guide height and the tick lengths.",
             ));
         }
+        if preview {
+            build.finish()?;
+            return Ok(json!({
+                "preview":"exact","body":placement.body,"ticks":plan.count,
+                "major_ticks":plan.major_count(),"labels":drawing.labels
+            })
+            .to_string());
+        }
         if !color.is_empty() {
             progress(0.83, "Finding tick and number faces…");
         }
@@ -212,7 +250,7 @@ impl exports::craft::plugin::entry::Guest for ScaleMarker {
         )?;
         progress(0.96, "Saving scale settings…");
         let mut inputs: Value = serde_json::from_str(&params).map_err(|e| invalid("params", e))?;
-        for field in ["guide_unit", "edit_id"] {
+        for field in ["guide_unit", "edit_id", "preview_detail"] {
             inputs.as_object_mut().unwrap().remove(field);
         }
         inputs["color"] = json!(color);
@@ -246,9 +284,13 @@ impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
             return Ok(patch.to_string());
         };
         if settings.edit_id != 0 {
-            patch["edit_id"] =
-                json!({"visible":true,"enabled":false,"hint":"Apply updates this scale in place."});
+            patch["edit_id"] = json!({"visible":true,"enabled":false,"hint":"Turn on Preview below to see edits. Apply updates this scale in place."});
         }
+        patch["preview_detail"]["hint"] = json!(if settings.preview_detail == "exact" {
+            "Preview builds the full relief. Large dials can take minutes."
+        } else {
+            "Preview shows the surface layout. Apply builds the full relief."
+        });
         patch["color"]["hint"] = json!(match color::validate(settings.color.trim()) {
             Ok(()) => "#RRGGBB for tops or floors. Blank uses the body finish.",
             Err(_) => "⚠ Enter a hex color such as #FFFFFF or clear the field.",

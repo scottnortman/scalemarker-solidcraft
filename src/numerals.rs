@@ -75,6 +75,18 @@ fn glyph(ch: char) -> Glyph {
     g
 }
 
+fn layout(text: &str, height: f64, flip: bool, mut draw: impl FnMut(Glyph, f64, f64)) {
+    let unit = if flip { -height / 20.0 } else { height / 20.0 };
+    let width: f64 = text.chars().map(|ch| f64::from(glyph(ch).advance)).sum();
+    let mut pen = 2.0 - width / 2.0;
+    for ch in text.chars() {
+        let g = glyph(ch);
+        let advance = f64::from(g.advance);
+        draw(g, pen, unit);
+        pen += advance;
+    }
+}
+
 pub fn project(
     sketch: &mut Sketch,
     text: &str,
@@ -82,11 +94,7 @@ pub fn project(
     flip: bool,
     map: impl Fn(f64, f64) -> Point,
 ) {
-    let unit = if flip { -height / 20.0 } else { height / 20.0 };
-    let width: f64 = text.chars().map(|ch| f64::from(glyph(ch).advance)).sum();
-    let mut pen = 2.0 - width / 2.0;
-    for ch in text.chars() {
-        let g = glyph(ch);
+    layout(text, height, flip, |g, pen, unit| {
         let point = |(x, y): Vertex| -> Point {
             map((pen + f64::from(x)) * unit, (f64::from(y) - 10.0) * unit)
         };
@@ -95,6 +103,60 @@ pub fn project(
             sketch.outline(&outline);
         }
         sketch.pick(point(g.inside));
-        pen += f64::from(g.advance);
-    }
+    });
+}
+
+// Fill the same technical numerals for the layout preview. Between adjacent
+// vertex heights each pair of boundary crossings encloses one trapezoid.
+// Including the inner contours keeps counters in 0, 4, 6, 8 and 9 open.
+pub fn fill(text: &str, height: f64, flip: bool, mut strip: impl FnMut([Point; 4])) {
+    layout(text, height, flip, |g, pen, unit| {
+        let paths = std::iter::once(g.outer).chain(g.holes.iter().copied());
+        let mut levels: Vec<_> = paths.clone().flatten().map(|v| v.1).collect();
+        levels.sort_unstable();
+        levels.dedup();
+        let mut edges = Vec::new();
+        for pair in levels.windows(2) {
+            let (lo, hi) = (pair[0], pair[1]);
+            edges.clear();
+            for path in paths.clone() {
+                for (&(a, b), &(c, d)) in path.iter().zip(path.iter().cycle().skip(1)) {
+                    if b.min(d) > lo || b.max(d) < hi {
+                        continue;
+                    }
+                    let x = |y: i8| {
+                        f64::from(a) + f64::from(c - a) * f64::from(y - b) / f64::from(d - b)
+                    };
+                    edges.push((x(lo), x(hi)));
+                }
+            }
+            edges.sort_by(|a, b| (a.0 + a.1).total_cmp(&(b.0 + b.1)));
+            let point = |x, y: i8| [(pen + x) * unit, (f64::from(y) - 10.0) * unit];
+            for sides in edges.chunks_exact(2) {
+                let (left, right) = (sides[0], sides[1]);
+                // Split horizontal edges at the adjacent strip's vertices.
+                // Otherwise T-junctions show up as dark seams across a digit.
+                let edge = |l: f64, r: f64, y: i8| {
+                    let mut xs = vec![l, r];
+                    xs.extend(paths.clone().flatten().filter_map(|&(x, h)| {
+                        let x = f64::from(x);
+                        (y == h && l < x && x < r).then_some(x)
+                    }));
+                    xs.sort_by(f64::total_cmp);
+                    xs.dedup();
+                    xs
+                };
+                let lower = edge(left.0, right.0, lo);
+                let upper = edge(left.1, right.1, hi);
+                let a = point(left.0, lo);
+                let c = point(right.1, hi);
+                for x in lower.windows(2) {
+                    strip([point(x[0], lo), point(x[1], lo), c, c]);
+                }
+                for x in upper.windows(2) {
+                    strip([a, a, point(x[1], hi), point(x[0], hi)]);
+                }
+            }
+        }
+    });
 }

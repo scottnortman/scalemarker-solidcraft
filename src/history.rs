@@ -168,6 +168,19 @@ impl Build {
         Ok(result)
     }
 
+    // On the host's preview copy, remove just the old relief and restore
+    // the rest of the design before adding the temporary surface graphics.
+    pub fn preview_base(&self) -> Result<()> {
+        if let Some(marker) = self.restore {
+            run(
+                "timeline.suppress",
+                json!({"features":self.original,"suppressed":true}),
+            )?;
+            rollback(marker)?;
+        }
+        Ok(())
+    }
+
     pub fn finish(&self) -> Result<()> {
         if let Some(marker) = self.restore {
             if self.ids != self.original {

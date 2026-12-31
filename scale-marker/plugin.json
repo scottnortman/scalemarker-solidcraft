@@ -1,7 +1,7 @@
 {
   "id": "scale-marker",
   "name": "Scale Marker",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "min_host_version": "0.78.0",
   "description": "Emboss or recess a graduated scale along a sketch line, arc or circle.",
   "capabilities": ["commands@0.2", "dialog@0.1", "storage@0.1", "forms@0.1"],
@@ -14,6 +14,7 @@
       "timeline.add", "solid.emboss", "model.select", "appearance.assign", "appearance.list",
       "storage.get", "storage.set", "selection.get", "document.inspect", "timeline.inspect",
       "timeline.rollback", "timeline.edit", "sketch.replace", "timeline.delete", "timeline.redefine",
+      "plugin.preview", "timeline.suppress",
       "solid.cylinder", "solid.cone", "solid.combine", "browser.visibility"
     ],
     "ribbon_groups": [{"label":"Scale Marker","icon":"scale.svg","entries":["create","edit","config"]}],
@@ -40,6 +41,11 @@
             "type": "array", "title": "Sketch guide", "minItems": 1, "maxItems": 1,
             "description": "Pick a finished sketch line, arc or circle lying entirely on one face. On a cylinder or cone, match the wall axis and radius at the scale height.",
             "x-solidcraft-selection": {"version":1, "accept":["sketch_curve"]}
+          },
+          "preview_detail": {
+            "type":"string","title":"Preview detail","default":"layout",
+            "oneOf":[{"const":"layout","title":"Fast layout"},{"const":"exact","title":"Exact relief"}],
+            "description":"Use the Preview checkbox below to see the layout or actual relief. Apply always creates the full relief."
           },
           "alignment": {
             "type":"string", "title":"Guide position", "default":"center", "x-solidcraft-choices":"hook",

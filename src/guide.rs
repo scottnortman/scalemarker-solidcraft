@@ -29,6 +29,10 @@ impl Mul<f64> for Vec3 {
 }
 
 impl Vec3 {
+    pub fn xyz(self) -> [f64; 3] {
+        [self.0, self.1, self.2]
+    }
+
     pub fn dot(self, b: Self) -> f64 {
         self.0 * b.0 + self.1 * b.1 + self.2 * b.2
     }
@@ -103,6 +107,7 @@ pub struct Placement {
     pub pick: Vec3,
     pub radius: f64,
     pub direction: f64,
+    pub outward: f64,
 }
 
 pub struct Guide {
@@ -273,14 +278,18 @@ impl Guide {
                     "The guide lies on multiple faces. Move it onto just one face.",
                 ));
             }
-            found = Some((body, face.clone()));
+            let normal: Vec3 = read(&hits[0]["normal"], "guide")?;
+            found = Some((body, face.clone(), normal));
         }
-        let (body, face) = found.ok_or_else(|| invalid("guide", if self.round() {
+        let (body, face, normal) = found.ok_or_else(|| invalid("guide", if self.round() {
             "Keep the entire guide inside one face, clear of edges and holes. On a round wall, match its axis and radius at the sketch height."
         } else {
             "Place the entire line inside one flat face, clear of edges and holes."
         }))?;
         let mut placement = Placement::on_face(s, self, body, &face)?;
+        if matches!(placement.surface, Surface::Cylinder | Surface::Cone { .. }) {
+            placement.outward = normal.dot(self.first).signum();
+        }
         placement.plane = placement.plane.localize(self.frame, self.local);
         Ok(placement)
     }
@@ -449,6 +458,7 @@ impl Placement {
             radius,
             pick,
             direction,
+            outward: 1.0,
             body,
         })
     }

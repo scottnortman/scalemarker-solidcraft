@@ -79,7 +79,7 @@ fn radial(angle: f64, radius: f64, tangent: f64) -> Point {
 }
 
 impl Placement {
-    fn radius_at(&self, y: f64) -> f64 {
+    pub(crate) fn radius_at(&self, y: f64) -> f64 {
         match self.surface {
             Surface::Dial => self.radius + y,
             Surface::Cone { slope } => self.radius + slope * y,
@@ -87,7 +87,7 @@ impl Placement {
         }
     }
 
-    fn point(&self, distance: f64, x: f64, y: f64) -> Point {
+    pub(crate) fn point(&self, distance: f64, x: f64, y: f64) -> Point {
         let along = distance * self.direction;
         match self.surface {
             Surface::Line | Surface::Cylinder => [along + x, y],
@@ -206,7 +206,13 @@ fn label_width(label: &str, height: f64) -> f64 {
         * height
 }
 
-pub fn draw(s: &Settings, p: &Placement, plan: &Plan, wrap: Option<&Wrap>) -> Result<Drawing> {
+pub fn draw(
+    s: &Settings,
+    p: &Placement,
+    plan: &Plan,
+    wrap: Option<&Wrap>,
+    mut preview: Option<&mut crate::preview::Mesh>,
+) -> Result<Drawing> {
     let mut sketch = Sketch::default();
     sketch
         .points
@@ -257,9 +263,13 @@ pub fn draw(s: &Settings, p: &Placement, plan: &Plan, wrap: Option<&Wrap>) -> Re
                 dial_ends.extend([-w, 0.0, w].map(|x| p.world.at(tick_point(x, y))));
             }
         }
-        sketch.outline(&corners);
-        if cone_numbers {
-            sketch.pick(tick_point(0.0, mid));
+        if let Some(mesh) = preview.as_deref_mut() {
+            mesh.strip(p, distance, mid, [[-w, lo], [w, lo], [w, hi], [-w, hi]]);
+        } else {
+            sketch.outline(&corners);
+            if cone_numbers {
+                sketch.pick(tick_point(0.0, mid));
+            }
         }
         if !major {
             continue;
@@ -273,7 +283,11 @@ pub fn draw(s: &Settings, p: &Placement, plan: &Plan, wrap: Option<&Wrap>) -> Re
         let width = label_width(&label, height);
         let footprint = p.footprint(width, y - height / 2.0, y + height / 2.0, "label_height")?;
         labels.check(p, distance, footprint, "label_height")?;
-        if let Surface::Cone { .. } = p.surface {
+        if let Some(mesh) = preview.as_deref_mut() {
+            numerals::fill(&label, height, s.flip_labels, |points| {
+                mesh.strip(p, distance, y, points.map(|[x, dy]| [x, y + dy]));
+            });
+        } else if let Surface::Cone { .. } = p.surface {
             numerals::project(&mut sketch, &label, height, s.flip_labels, |dx, dy| {
                 let theta = angle + dx / p.radius_at(y);
                 match wrap {

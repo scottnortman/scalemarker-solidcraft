@@ -69,6 +69,8 @@ pub struct GuidePick {
 #[derive(Deserialize)]
 pub struct Settings {
     #[serde(default)]
+    pub preview_detail: String,
+    #[serde(default)]
     pub edit_id: u64,
     #[serde(default)]
     pub color: String,
