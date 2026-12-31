@@ -113,7 +113,7 @@ impl Choices {
     }
 }
 
-pub fn fields() -> Result<String> {
+pub fn fields(entry: &str) -> Result<String> {
     let list = Choices::load(&get()?)?;
     if list.choices.is_empty() {
         return Ok(json!({"scale":{"hint":"No saved scales in this design. Create a scale with version 0.5 or later."}}).to_string());
@@ -122,9 +122,13 @@ pub fn fields() -> Result<String> {
         .selected
         .map(Value::String)
         .unwrap_or_else(|| list.choices[0]["const"].clone());
-    Ok(json!({"scale":{"choices":list.choices,"default":default},
-        "action":{"hint":"Show the saved settings or open them in the scale form."}})
-    .to_string())
+    let mut patch = json!({"scale":{"choices":list.choices,"default":default}});
+    if entry == "export" {
+        patch["file"] = json!({"hint":"New .json filename in the approved presets folder. The guide stays in this design."});
+    } else {
+        patch["action"] = json!({"hint":"Show the saved settings or open them in the scale form."});
+    }
+    Ok(patch.to_string())
 }
 
 fn open(entry: &str, params: Value) -> Result<String> {
@@ -133,8 +137,16 @@ fn open(entry: &str, params: Value) -> Result<String> {
 }
 
 pub fn show(entry: &str, params: &str) -> Result<String> {
-    let doc = get()?;
     let args: Value = serde_json::from_str(params).map_err(|e| invalid("params", e))?;
+    if entry == "import" {
+        let inputs = crate::preset::load(&args)?;
+        return if args["action"] == "show" {
+            Ok(json!({"params":inputs}).to_string())
+        } else {
+            open("create", inputs)
+        };
+    }
+    let doc = get()?;
     let key =
         if entry == "edit" {
             let list = Choices::load(&doc)?;
@@ -152,6 +164,9 @@ pub fn show(entry: &str, params: &str) -> Result<String> {
         };
     let id = key.parse().unwrap_or(0);
     let record = lookup(&doc, id)?;
+    if entry == "export" {
+        return crate::preset::save(&args, record);
+    }
     if entry == "edit" || args["action"] == "edit" {
         let mut inputs = record["params"].clone();
         inputs["edit_id"] = json!(id);

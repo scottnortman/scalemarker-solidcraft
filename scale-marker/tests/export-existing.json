@@ -1,0 +1,8 @@
+{
+  "entry": "export",
+  "description": "A name that already exists must be refused, even when writable.",
+  "design": "white.sc",
+  "grants": {"folders": [{"name":"presets","read":true,"write":true,"from":"presets"}]},
+  "params": {"scale":"4","file":"old.json"},
+  "expect": {"error":"invalid_input","message":"already exists"}
+}

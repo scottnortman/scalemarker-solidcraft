@@ -1,0 +1,7 @@
+{
+  "entry": "export",
+  "description": "Preset filenames cannot address another folder.",
+  "design": "white.sc",
+  "params": {"scale":"4","file":"../other.json"},
+  "expect": {"error":"invalid_input","message":"just a filename"}
+}

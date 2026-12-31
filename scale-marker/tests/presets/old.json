@@ -1,0 +1,18 @@
+[
+  {
+    "version": "0.5.3",
+    "feature": 42,
+    "units": "mm",
+    "params": {
+      "guide": [{"type":"external_sketch_curve","sketch":39,"id":"l8"}],
+      "edit_id": 42,
+      "guide_unit": "deg",
+      "preview_detail": "exact",
+      "alignment": "center", "reverse": false, "hide_guide": true,
+      "length": 80, "major_spacing": 10, "minor_spacing": 2,
+      "mode": "emboss", "depth": 0.3, "color": "#FFFFFF",
+      "major_length": 4, "major_width": 0.5, "minor_length": 2, "minor_width": 0.25,
+      "labels": "none"
+    }
+  }
+]

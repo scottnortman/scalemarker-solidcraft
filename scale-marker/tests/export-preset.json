@@ -1,0 +1,11 @@
+{
+  "entry": "export",
+  "description": "Export one older scale to the approved folder without changing its geometry.",
+  "design": "white.sc",
+  "params": {"scale": "4", "file": "ruler.json"},
+  "expect": {
+    "reply": {"result": {"saved": "ruler.json", "folder": "presets"}},
+    "files": ["presets/ruler.json"],
+    "model": {"body_count": 1, "total": {"volume_mm3": 30010.2}}
+  }
+}

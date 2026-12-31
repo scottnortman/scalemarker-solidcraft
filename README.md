@@ -1,6 +1,6 @@
 # Scale Marker for SolidCraft
 
-Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.5.3.zip`. The plugin targets SolidCraft 0.78.0 or newer.
+Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.6.0.zip`. For the **presets** folder, choose a dedicated folder for reading and writing JSON files. The [presets folder](presets) here includes the verified fixed dial. The plugin targets SolidCraft 0.78.0 or newer.
 
 ## Create a scale
 
@@ -95,6 +95,22 @@ Flat faces, cylinders and steep cones use a **Scale markings** sketch and a **Sc
 
 ## Save or reuse a configuration
 
+### Import a preset
+
+1. Put the JSON file in the **presets** folder chosen at installation. To try the [fixed dial](presets/fixed-dial.json), finish a sketch with a **116 mm radius circle** on a flat face. Leave at least 7 mm outside the circle for the ticks, gap and numbers, plus clearance at the rim.
+2. Select **Scale Marker → Import JSON**. Enter just the filename, such as `fixed-dial.json`. Pick the new sketch guide, leave **Action** on **Review in Create scale**, and click **Continue**.
+3. Check the settings and turn on **Preview**. Click **Apply scale** to create the new feature. Cancel leaves the design unchanged.
+
+The preset uses **Inner edge** with the numbers outside. Zero is at three o’clock and values increase counterclockwise. The 360° dial has 1° major ticks, 0.5° minor ticks and a number every 5° for 720 ticks and 72 numbers. Both tick sizes are 0.22 mm wide. The 2 mm numbers and ticks are recessed 0.20 mm and colored white.
+
+### Export a preset
+
+Select **Scale Marker → Export JSON**, choose an applied scale, give it a new name such as `dial-v2.json`, then click **Save JSON**. The file appears in the same **presets** folder. Use a different name for each revision. A duplicate filename is refused.
+
+The JSON contains `format` (`scale-marker/1`), `units` and `params`. On a round guide `radius_mm` records the source radius for reference. The destination guide determines the actual radius and face. Use a line for millimeters and an arc or circle for degrees. Import always uses the new selection and discards any old guide and edit ID. Choose **Edit scale** to update an existing feature in place.
+
+### View saved data or use a script
+
 Each successful operation saves its JSON in the design. Save the `.sc` file to keep it. **Scale Marker → Scale JSON** lets you choose a saved scale. Leave **Action** on **Show JSON** and choose **Continue** to view the configuration. The JSON includes the feature IDs, target, guide units, mark counts, color and inputs under `params`.
 
 To write a standalone JSON file, run the included PowerShell script with SolidCraft CLI installed. This reads a saved design without changing it or granting the plugin folder access.
@@ -104,11 +120,11 @@ To write a standalone JSON file, run the included PowerShell script with SolidCr
 .\Export-ScaleConfig.ps1 .\dial.sc .\fixed-scale.json -Feature 4
 ```
 
-The first command writes an array to `dial.scales.json`. The second writes a single record for feature 4. Use your actual timeline ID. The script refuses to replace an existing file unless you pass `-Force`.
+The first command writes an array to `dial.scales.json`. The second writes a single record for feature 4. Use your actual timeline ID. The script refuses to replace an existing file unless you pass `-Force`. **Import JSON** also accepts these earlier exports when the file contains one record. For a design with multiple scales, supply `-Feature`.
 
 The [fixed outer scale](examples/fixed-scale.json) and [inner vernier](examples/inner-vernier.json) are exports from separate test designs with 116 mm and 115.6 mm reading radii. Both use 0.22 mm white lines recessed 0.3 mm. The fixed dial has 720 ticks and 72 numbers. The 14.5° vernier has 30 intervals and seven numbers. These radii leave room for the outer numbers on a 250 mm plate and maintain the demo's 0.4 mm gap.
 
-For automation, call the `config` entry with a string ID such as `{"scale":"4"}`. Pass its `params` object to `create` to build a new scale, replacing `guide` with the destination sketch curve. To update the original, include the numeric `edit_id` equal to its `feature` in those parameters. The `edit` entry opens a desktop form and requires an interactive session.
+For automation, call `export` with `{"scale":"4","file":"dial-v2.json"}` or call `import` with `file`, the destination `guide` and `"action":"show"`. Pass the returned `params` to `create`. Read the original record with `config` and a string ID such as `{"scale":"4"}`. To update the original, include the numeric `edit_id` equal to its `feature` in those parameters. The `edit` entry and the import review form require an interactive session.
 
 ## Build and test
 
@@ -127,6 +143,7 @@ cargo install --locked wasm-tools --root target/tools
 solidcraft-cli plugin test scale-marker --require-cases
 .\tests\preview.ps1
 .\tests\color.ps1
+.\tests\presets.ps1
 ```
 
 The build accepts `-WasmTools` and `-SolidCraftCli` for tools in other locations. It checks both the plugin folder and the ZIP. The host tests use the example parts in `scale-marker/tests` in a scratch installation. The release archive includes the manifest, icon and compiled WebAssembly component.

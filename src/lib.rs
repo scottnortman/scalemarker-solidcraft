@@ -5,6 +5,7 @@ mod guide;
 mod history;
 mod layout;
 mod numerals;
+mod preset;
 mod preview;
 mod saved;
 
@@ -270,8 +271,8 @@ impl exports::craft::plugin::entry::Guest for ScaleMarker {
 
 impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
     fn update_fields(entry: String, values: String) -> Result<String> {
-        if entry == "config" {
-            return saved::fields();
+        if entry == "config" || entry == "export" {
+            return saved::fields(&entry);
         }
         // The hidden choice controls SolidCraft's dynamic field suffixes only.
         // Execution always derives units from the actual sketch geometry.

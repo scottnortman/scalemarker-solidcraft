@@ -1,0 +1,18 @@
+{
+  "entry": "import",
+  "description": "Use the destination guide with a one-record JSON array from an older design.",
+  "design": "plate.sc",
+  "grants": {"folders": [{"name":"presets","read":true,"from":"presets"}]},
+  "params": {
+    "file": "old.json",
+    "guide": [{"type":"external_sketch_curve","sketch":2,"id":"l1"}],
+    "action": "show"
+  },
+  "expect": {
+    "reply": {"result":{"params":{
+      "guide":[{"type":"external_sketch_curve","sketch":2,"id":"l1"}],
+      "color":"#FFFFFF","length":80,"minor_spacing":2
+    }}},
+    "model": {"body_count":1,"total":{"volume_mm3":30000}}
+  }
+}

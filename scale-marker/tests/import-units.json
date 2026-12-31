@@ -1,0 +1,8 @@
+{
+  "entry": "import",
+  "description": "Never interpret a ruler's millimeter divisions as degrees.",
+  "design": "plate.sc",
+  "grants": {"folders": [{"name":"presets","read":true,"from":"presets"}]},
+  "params": {"file":"old.json","guide":[{"type":"external_sketch_curve","sketch":2,"id":"c1"}]},
+  "expect": {"error":"invalid_input","message":"Pick a sketch line"}
+}

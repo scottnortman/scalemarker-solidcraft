@@ -1,12 +1,13 @@
 {
   "id": "scale-marker",
   "name": "Scale Marker",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "min_host_version": "0.78.0",
   "description": "Emboss or recess a graduated scale along a sketch line, arc or circle.",
   "capabilities": ["commands@0.2", "dialog@0.1", "storage@0.1", "forms@0.1"],
   "runtime": {
     "module": "scale-marker.wasm",
+    "permissions": {"files":[{"name":"presets","read":true,"write":true}]},
     "data_format": 1,
     "limits": { "fuel": 1500000000, "memory_mib": 64, "deadline_ms": 5000 },
     "commands": [
@@ -17,7 +18,7 @@
       "plugin.preview", "timeline.suppress",
       "solid.cylinder", "solid.cone", "solid.combine", "browser.visibility"
     ],
-    "ribbon_groups": [{"label":"Scale Marker","icon":"scale.svg","entries":["create","edit","config"]}],
+    "ribbon_groups": [{"label":"Scale Marker","icon":"scale.svg","entries":["create","edit","import","export","config"]}],
     "entries": [{
       "name": "create",
       "effect": "edit",
@@ -127,6 +128,35 @@
       "name":"edit", "effect":"read",
       "slots":[{"kind":"ribbon","name":"Model","label":"Edit scale"}],
       "input_schema":{"type":"object","additionalProperties":false,"properties":{},"x-solidcraft-dialog":false}
+    }, {
+      "name":"import", "effect":"read",
+      "slots":[{"kind":"ribbon","name":"Model","label":"Import JSON"}],
+      "input_schema":{
+        "type":"object","additionalProperties":false,"required":["file","guide"],
+        "x-solidcraft-field-order":"declared","x-solidcraft-submit-label":"Continue",
+        "properties":{
+          "file":{"type":"string","title":"Preset file","default":"fixed-dial.json","minLength":1,"maxLength":128,
+            "description":"Enter the name of a JSON file in the presets folder chosen at installation."},
+          "guide":{"type":"array","title":"New sketch guide","minItems":1,"maxItems":1,
+            "description":"Pick the destination line, arc or circle. Import creates a new scale only after you apply it.",
+            "x-solidcraft-selection":{"version":1,"accept":["sketch_curve"]}},
+          "action":{"type":"string","title":"Action","default":"review","oneOf":[
+            {"const":"review","title":"Review in Create scale"},{"const":"show","title":"Show inputs only"}
+          ]}
+        }
+      }
+    }, {
+      "name":"export", "effect":"edit", "dialog_hook":true,
+      "slots":[{"kind":"ribbon","name":"Model","label":"Export JSON"}],
+      "input_schema":{
+        "type":"object","additionalProperties":false,"required":["scale","file"],
+        "x-solidcraft-field-order":"declared","x-solidcraft-preview":false,"x-solidcraft-submit-label":"Save JSON",
+        "properties":{
+          "scale":{"type":"string","title":"Saved scale","x-solidcraft-choices":"hook"},
+          "file":{"type":"string","title":"New preset file","default":"my-scale.json","minLength":1,"maxLength":128,
+            "description":"Choose a new .json name in the presets folder. Existing files are kept."}
+        }
+      }
     }, {
       "name":"config", "effect":"read", "dialog_hook":true,
       "slots":[{"kind":"ribbon","name":"Model","label":"Scale JSON"}],
