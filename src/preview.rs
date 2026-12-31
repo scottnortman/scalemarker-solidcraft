@@ -4,7 +4,7 @@ use crate::drawing::Point;
 use crate::guide::{Placement, Surface, Vec3};
 use crate::{run, Result};
 use serde_json::json;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 #[derive(Default)]
 pub struct Mesh {
@@ -16,13 +16,14 @@ pub struct Mesh {
 struct Page {
     vertices: HashMap<[u64; 3], usize>,
     positions: Vec<f64>,
+    base: Vec<f64>,
     triangles: Vec<usize>,
     diagonals: Vec<usize>,
 }
 
 impl Page {
     // Sharing vertices lets SolidCraft hide the interior of each digit.
-    fn vertex(&mut self, p: Vec3) -> usize {
+    fn vertex(&mut self, [p, base]: [Vec3; 2]) -> usize {
         let xyz = p.xyz();
         *self
             .vertices
@@ -30,11 +31,12 @@ impl Page {
             .or_insert_with(|| {
                 let i = self.positions.len() / 3;
                 self.positions.extend(xyz);
+                self.base.extend(base.xyz());
                 i
             })
     }
 
-    fn face(&mut self, corners: [Vec3; 4], reverse: bool, bottom: bool, top: bool) {
+    fn face(&mut self, corners: [[Vec3; 2]; 4], reverse: bool, bottom: bool, top: bool) {
         let [left, right, upper_right, upper_left] = corners.map(|point| self.vertex(point));
         let mut tri = |a, b, c| {
             self.triangles
@@ -48,6 +50,35 @@ impl Page {
         }
         if bottom && top {
             self.diagonals.extend([left, upper_right]);
+        }
+    }
+
+    // SolidCraft always outlines open mesh boundaries. At dial scale those
+    // lines cover a 0.22 mm stroke. Close the overlay back to the surface
+    // and hide the joins, keeping the exact footprint of every mark.
+    fn close(&mut self) {
+        let n = self.positions.len() / 3;
+        self.positions.append(&mut self.base);
+        let mut rim = BTreeSet::new();
+        for i in (0..self.triangles.len()).step_by(3) {
+            let [a, b, c] = [
+                self.triangles[i],
+                self.triangles[i + 1],
+                self.triangles[i + 2],
+            ];
+            self.triangles.extend([a + n, c + n, b + n]);
+            for (u, v) in [(a, b), (b, c), (c, a)] {
+                // Adjacent strips share a side, so only the outside of each
+                // stroke and the holes in the digits need walls.
+                if !rim.remove(&(v, u)) {
+                    rim.insert((u, v));
+                }
+            }
+        }
+        for (a, b) in rim {
+            self.triangles.extend([a, a + n, b, b, a + n, b + n]);
+            self.diagonals
+                .extend([a, b, a + n, b + n, a, a + n, a + n, b]);
         }
     }
 }
@@ -79,7 +110,7 @@ impl Mesh {
             if self
                 .pages
                 .last()
-                .is_none_or(|page| page.positions.len() >= 15000)
+                .is_none_or(|page| page.vertices.len() >= 2000)
             {
                 self.pages.push(Page::default());
             }
@@ -98,23 +129,20 @@ impl Mesh {
 
     pub fn show(self, color: &str) -> Result<usize> {
         let tint = if color.is_empty() {
-            None
+            // The uncolored mesh and the default part have the same finish.
+            // Give just the scratch overlay a contrasting blue.
+            [0.0, 0.38, 0.95]
         } else {
             // Validated by color::validate before layout.
-            Some(
-                [1, 3, 5]
-                    .map(|i| f64::from(u8::from_str_radix(&color[i..i + 2], 16).unwrap()) / 255.0),
-            )
+            [1, 3, 5].map(|i| f64::from(u8::from_str_radix(&color[i..i + 2], 16).unwrap()) / 255.0)
         };
         let mut triangles = 0;
-        for (index, page) in self.pages.into_iter().enumerate() {
+        for (index, mut page) in self.pages.into_iter().enumerate() {
+            page.close();
             triangles += page.triangles.len() / 3;
             let name = format!("Scale preview {}", index + 1);
-            let mut mesh = json!({"name":name,"positions":page.positions,"triangles":page.triangles,
+            let mesh = json!({"name":name,"color":tint,"positions":page.positions,"triangles":page.triangles,
                 "fan_diagonals":page.diagonals});
-            if let Some(rgb) = tint {
-                mesh["color"] = json!(rgb);
-            }
             run(
                 "timeline.add",
                 json!({"feature":{
@@ -126,26 +154,29 @@ impl Mesh {
     }
 }
 
-fn project(p: &Placement, distance: f64, radius: f64, x: f64, y: f64) -> Vec3 {
+fn project(p: &Placement, distance: f64, radius: f64, x: f64, y: f64) -> [Vec3; 2] {
     let frame = p.plane;
     let normal = frame.normal();
     let angle = distance * p.direction / p.radius + x / radius;
     // A small offset avoids z-fighting, including on the inside of bores.
     let lift = 0.05_f64.min(radius * 0.05) * p.outward;
-    match p.surface {
-        Surface::Line | Surface::Dial => frame.at(p.point(distance, x, y)) + normal * 0.015,
+    let (base, offset) = match p.surface {
+        Surface::Line | Surface::Dial => (frame.at(p.point(distance, x, y)), normal * 0.015),
         Surface::Cylinder => {
             let (sin, cos) = angle.sin_cos();
             let axis_point = frame.origin - normal * p.radius + frame.y_dir * y;
-            axis_point + (normal * cos + frame.x_dir * sin) * (p.radius + lift)
+            let radial = normal * cos + frame.x_dir * sin;
+            (axis_point + radial * p.radius, radial * lift)
         }
         Surface::Cone { slope } => {
             let (sin, cos) = angle.sin_cos();
             let axial = (1.0 - slope * slope).sqrt();
             let ray = frame.x_dir * cos + frame.y_dir * sin;
-            frame.origin
-                + normal * (y * axial - lift * slope)
-                + ray * (p.radius_at(y) + lift * axial)
+            (
+                frame.origin + normal * (y * axial) + ray * p.radius_at(y),
+                (ray * axial - normal * slope) * lift,
+            )
         }
-    }
+    };
+    [base + offset, base]
 }

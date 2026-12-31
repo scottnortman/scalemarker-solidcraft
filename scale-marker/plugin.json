@@ -1,7 +1,7 @@
 {
   "id": "scale-marker",
   "name": "Scale Marker",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "min_host_version": "0.78.0",
   "description": "Emboss or recess a graduated scale along a sketch line, arc or circle.",
   "capabilities": ["commands@0.2", "dialog@0.1", "storage@0.1", "forms@0.1"],
@@ -46,7 +46,7 @@
           "preview_detail": {
             "type":"string","title":"Preview detail","default":"layout",
             "oneOf":[{"const":"layout","title":"Fast layout"},{"const":"exact","title":"Exact relief"}],
-            "description":"Use the Preview checkbox below to see the layout or actual relief. Apply always creates the full relief."
+            "description":"Check Preview at the bottom of the form. It starts off after Import JSON or Edit scale."
           },
           "alignment": {
             "type":"string", "title":"Guide position", "default":"center",
@@ -89,7 +89,7 @@
             "description":"Choose a spacing that divides the major spacing evenly. Zero turns off minor ticks."
           },
           "mode": {
-            "type":"string", "title":"Relief", "default":"emboss", "x-solidcraft-section":"Tick geometry",
+            "type":"string", "title":"Relief", "default":"emboss", "x-solidcraft-section":"Tick geometry", "x-solidcraft-section-open":false,
             "oneOf":[{"const":"emboss","title":"Raised"},{"const":"deboss","title":"Recessed"}]
           },
           "depth": {"type":"number","title":"Emboss depth","unit":"mm","default":0.3,"exclusiveMinimum":0,"description":"Height or depth normal to the target surface, for ticks and numbers."},
@@ -129,7 +129,7 @@
       "slots":[{"kind":"ribbon","name":"Model","label":"Edit scale"}],
       "input_schema":{"type":"object","additionalProperties":false,"properties":{},"x-solidcraft-dialog":false}
     }, {
-      "name":"import", "effect":"read",
+      "name":"import", "effect":"read", "dialog_hook":true,
       "slots":[{"kind":"ribbon","name":"Model","label":"Import JSON"}],
       "input_schema":{
         "type":"object","additionalProperties":false,"required":["file","guide"],

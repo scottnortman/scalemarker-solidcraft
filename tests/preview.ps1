@@ -38,9 +38,10 @@ try {
         throw 'Layout preview must produce visible mesh geometry without committing an emboss or scale settings.'
     }
     $points = $small[3].positions
-    if ($small[3].triangles.Count -ne 82 -or $points[0][0] -ne -40.25 -or
+    # A closed 4-corner stroke has 2 triangles on each of its 6 faces.
+    if ($small[3].triangles.Count -ne 41 * 12 -or $points[0][0] -ne -40.25 -or
         $points[1][0] -ne -39.75 -or $points[0][1] -ne -22 -or $points[2][1] -ne -18 -or
-        $points[0][2] -le 5 -or $points[0][2] -gt 5.05) {
+        $points[0][2] -le 5 -or $points[0][2] -gt 5.05 -or $points[-1][2] -ne 5) {
         throw 'Expected 41 visible ticks starting with a 0.5 x 4 mm major tick on the top face.'
     }
     $line | Add-Member -NotePropertyName preview_detail -NotePropertyValue 'exact'

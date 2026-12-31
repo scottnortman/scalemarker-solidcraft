@@ -1,13 +1,13 @@
 # Scale Marker for SolidCraft
 
-Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.6.0.zip`. For the **presets** folder, choose a dedicated folder for reading and writing JSON files. The [presets folder](presets) here includes the verified fixed dial. The plugin targets SolidCraft 0.78.0 or newer.
+Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.6.1.zip`. For the **presets** folder, choose a dedicated folder for reading and writing JSON files. The [presets folder](presets) here includes the verified fixed dial. The plugin targets SolidCraft 0.78.0 or newer.
 
 ## Create a scale
 
 1. Draw the entire guide on a single face, clear of its edges and holes. Finish the sketch and make it visible. Construction geometry works too.
 2. Open **Scale Marker → Create scale** and pick one line, circular arc or circle under **Sketch guide**. Check the detected body and surface under the picker.
 3. Choose the guide position, length and spacings. A length of **0** uses the full guide. For a partial scale, enter the desired distance or sweep.
-4. Set the relief, depth and the length and width of each tick size. Under **Numbers**, choose **On major ticks**, **Start and stop only** or **Ticks only**. The start and stop values can be negative, fractional or decreasing.
+4. Expand **Tick geometry** to set the relief, depth and the length and width of each tick size. Under **Numbers**, choose **On major ticks**, **Start and stop only** or **Ticks only**. The start and stop values can be negative, fractional or decreasing.
 5. For white markings, enter `#FFFFFF` under **Tick geometry → Marking color**. Any six-digit `#RRGGBB` color works. Blank uses the body finish. This sets the CAD appearance on tick and numeral tops or recessed floors. The surrounding face and side walls keep their finish. Assign printer filaments separately in your slicer.
 6. Check **Preview** at the bottom of the form to see changes. Choose **Apply scale** to build the full relief. One Undo removes the entire operation. The generated sketch is hidden. Clear **Hide guide sketch after creation** to keep the source sketch visible.
 
@@ -17,9 +17,9 @@ For a faster trial, leave **Marking color** blank. This skips the face lookup an
 
 ### Preview a scale
 
-**Preview** at the bottom turns the viewport preview on or off. It starts on when creating a scale and off when editing a saved one. Select **Preview detail** near the top to control what it shows.
+**Create scale** opens with **Preview** on when launched directly. After **Import JSON → Continue** or **Edit scale**, SolidCraft opens the populated form with **Preview** off. Click the **Preview** row near the bottom, just above **Restore defaults**. If the scrollbar covers the checkbox, click the label on the left. Use **Preview detail** near the top to choose what to display.
 
-- **Fast layout** is the default. It shows every tick and number, using the selected color and simplified numerals on the surface. Use it to check placement, direction and spacing. It leaves out relief depth and final checks such as whether the entire lettering fits on the face.
+- **Fast layout** is the default. It shows every tick and number, using the selected color and simplified numerals on the surface. When **Marking color** is blank, the preview uses blue and the finished scale keeps the body finish. Use this view to check placement, direction and spacing. It leaves out relief depth and final checks such as whether the entire lettering fits on the face.
 - **Exact relief** builds the actual emboss or cut in SolidCraft's preview colors. Use this for depth, font outlines and fit. Dense dials can take several minutes.
 
 ![SolidCraft rendering of the fast layout at the zero crossing of the 720-tick dial](docs/fixed-scale-preview.png)
@@ -99,7 +99,7 @@ Flat faces, cylinders and steep cones use a **Scale markings** sketch and a **Sc
 
 1. Put the JSON file in the **presets** folder chosen at installation. To try the [fixed dial](presets/fixed-dial.json), finish a sketch with a **116 mm radius circle** on a flat face. Leave at least 7 mm outside the circle for the ticks, gap and numbers, plus clearance at the rim.
 2. Select **Scale Marker → Import JSON**. Enter just the filename, such as `fixed-dial.json`. Pick the new sketch guide, leave **Action** on **Review in Create scale**, and click **Continue**.
-3. Check the settings and turn on **Preview**. Click **Apply scale** to create the new feature. Cancel leaves the design unchanged.
+3. In **Create scale**, check **Preview** just above **Restore defaults**. Review the layout and zoom in to inspect the marks. Click **Apply** to create the new feature. Cancel leaves the design unchanged.
 
 The preset uses **Inner edge** with the numbers outside. Zero is at three o’clock and values increase counterclockwise. The 360° dial has 1° major ticks, 0.5° minor ticks and a number every 5° for 720 ticks and 72 numbers. Both tick sizes are 0.22 mm wide. The 2 mm numbers and ticks are recessed 0.20 mm and colored white.
 

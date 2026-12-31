@@ -48,6 +48,45 @@ try {
     $layout = Invoke-PresetTrial ($plate + (New-PresetStep 'create' $p $true))
     if ($p.depth -ne 0.2 -or $p.label_height -ne 2 -or $p.label_spacing -ne 5 -or $p.color -ne '#FFFFFF' -or
         $layout[-1].result.ticks -ne 720 -or $layout[-1].result.labels -ne 72) { throw 'The fixed dial settings changed.' }
+
+    # At whole-dial zoom SolidCraft can draw dark edges over the entire white
+    # stroke. A triangle count won't catch this. Sample the tick band on
+    # a dark plate, then check the default preview tint on a plain plate.
+    if ($env:OS -eq 'Windows_NT') {
+        Add-Type -AssemblyName System.Drawing
+        foreach ($style in 'white', 'default') {
+            $scene = $plate + @{command='browser.visibility';params=@{items=@(2);visible=$false}}
+            if ($style -eq 'white') {
+                $scene += @{command='appearance.assign';params=@{bodies=@('Plate');color='#101010'}}
+            } else {
+                $p.color = ''
+            }
+            $scene += New-PresetStep 'create' $p $true
+            $scriptPath = Join-Path (Resolve-Path -LiteralPath $work).Path "$style.json"
+            [IO.File]::WriteAllText($scriptPath, (ConvertTo-Json -InputObject $scene -Depth 32 -Compress))
+            $image = "$work/$style.png"
+            & $SolidCraftCli --plugins-dir $plugins --keep-plugin-approvals snapshot $scriptPath --out $image --view top --width 1000 --height 1000 --no-axes --no-grid | Out-Null
+            if ($LASTEXITCODE) { throw 'Could not render the imported preview.' }
+            $bitmap = [Drawing.Bitmap]::new((Resolve-Path -LiteralPath $image).Path)
+            try {
+                $top = 0
+                while ($top -lt 500 -and $bitmap.GetPixel(500,$top).R -gt 100) { $top++ }
+                $radius = 500 - $top
+                $lit = 0
+                for ($y = $top + [math]::Round(0.045 * $radius); $y -lt $top + 0.09 * $radius; $y++) {
+                    for ($x = 450; $x -lt 550; $x++) {
+                        $pixel = $bitmap.GetPixel($x,$y)
+                        if ($style -eq 'white' -and $pixel.R -gt 120) { $lit++ }
+                        if ($style -eq 'default' -and $pixel.B -gt $pixel.R + 60) { $lit++ }
+                    }
+                }
+                if ($lit -lt 50) { throw "$style dial ticks disappeared at full view ($lit pixels)." }
+                Write-Output "$style ticks visible at full view ($lit pixels)."
+            } finally {
+                $bitmap.Dispose()
+            }
+        }
+    }
     Write-Output 'Preset checks passed. The exported ruler rebuilt and the fixed dial preview has 720 ticks and 72 numbers.'
 } finally {
     Pop-Location

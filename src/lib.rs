@@ -271,6 +271,15 @@ impl exports::craft::plugin::entry::Guest for ScaleMarker {
 
 impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
     fn update_fields(entry: String, values: String) -> Result<String> {
+        if entry == "import" {
+            let args: Value = serde_json::from_str(&values).map_err(|e| invalid("params", e))?;
+            let hint = if args["action"] == "show" {
+                "Shows the settings without opening a preview."
+            } else {
+                "Click Continue, then check Preview at the bottom of Create scale."
+            };
+            return Ok(json!({"action":{"hint":hint}}).to_string());
+        }
         if entry == "config" || entry == "export" {
             return saved::fields(&entry);
         }
@@ -282,16 +291,17 @@ impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
             return Ok(patch.to_string());
         };
         if settings.edit_id != 0 {
-            patch["edit_id"] = json!({"visible":true,"enabled":false,"hint":"Turn on Preview below to see edits. Apply updates this scale in place."});
+            patch["edit_id"] =
+                json!({"visible":true,"enabled":false,"hint":"Apply updates this scale in place."});
         }
         patch["preview_detail"]["hint"] = json!(if settings.preview_detail == "exact" {
-            "Preview builds the full relief. Large dials can take minutes."
+            "Check Preview below for full relief. Large dials can take minutes."
         } else {
-            "Preview shows the surface layout. Apply builds the full relief."
+            "Check Preview at the bottom. It starts off after import or edit."
         });
         patch["color"]["hint"] = json!(match color::validate(settings.color.trim()) {
             Ok(()) =>
-                "#RRGGBB for tops or floors. Leave blank for a faster build with the body finish.",
+                "#RRGGBB for tops or floors. Blank previews in blue and keeps the body finish on Apply.",
             Err(_) => "⚠ Enter a hex color such as #FFFFFF or clear the field.",
         });
         let info = Guide::load(&settings).and_then(|guide| {
