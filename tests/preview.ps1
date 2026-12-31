@@ -14,6 +14,17 @@ try {
         return ((($output -replace '^\s*"":', '"root":') -join [Environment]::NewLine) | ConvertFrom-Json)
     }
     $path = (Resolve-Path -LiteralPath 'scale-marker').Path
+    # The form must be a dropdown on its first frame, even when a busy
+    # design has not returned a dialog hook response.
+    $manifest = Get-Content -LiteralPath 'scale-marker/plugin.json' -Raw -Encoding UTF8 | ConvertFrom-Json
+    $fields = ($manifest.runtime.entries | Where-Object name -eq 'create').input_schema.properties
+    $position = $fields.alignment
+    if (-not $position.oneOf -or $position.'x-solidcraft-choices' -or $position.default -ne 'center') {
+        throw 'Guide position falls back to a text box when the dialog hook is unavailable.'
+    }
+    foreach ($key in 'center', 'top', 'bottom', 'outer', 'inner') {
+        if ($key -notin $position.oneOf.const) { throw "Guide position is missing $key." }
+    }
     $inspection = Invoke-ScaleTrial @(@{command='plugin.check';params=@{path=$path}})
     function New-PreviewStep($Inputs) {
         return @{command='plugin.run';params=@{path=$path;approval=$inspection.approval;entry='create';params=$Inputs;preview=$true}}

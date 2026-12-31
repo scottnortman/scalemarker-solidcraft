@@ -1,6 +1,6 @@
 # Scale Marker for SolidCraft
 
-Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.5.1.zip`. The plugin targets SolidCraft 0.78.0 or newer.
+Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.5.2.zip`. The plugin targets SolidCraft 0.78.0 or newer.
 
 ## Create a scale
 

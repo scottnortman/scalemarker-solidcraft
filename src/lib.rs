@@ -50,7 +50,19 @@ struct ScaleMarker;
 
 // A flat circle has radial sides. On a wall the ticks run along the axis
 // or slant, so changing the direction of travel must never swap their sides.
-fn position_fields(patch: &mut Value, dial: bool, position: &Position) {
+fn position_fields(patch: &mut Value, dial: Option<bool>, position: &Position) {
+    let (above, below) = if dial == Some(true) {
+        ("Outside", "Inside")
+    } else {
+        ("Top", "Bottom")
+    };
+    patch["label_side"] = json!({"choices":[
+        {"const":"top","title":above},
+        {"const":"bottom","title":below}
+    ]});
+    // The manifest owns the dropdown. Until we know the surface, all
+    // positions remain available even when the field hook can't run.
+    let Some(dial) = dial else { return };
     // Preserve a chosen value when switching guides, including top/bottom
     // supplied by scripts written before the dial had radial names.
     let upper = match position {
@@ -65,20 +77,8 @@ fn position_fields(patch: &mut Value, dial: bool, position: &Position) {
         _ if dial => "inner",
         _ => "bottom",
     };
-    let (upper_name, lower_name, above, below) = if dial {
-        ("Outer edge", "Inner edge", "Outside", "Inside")
-    } else {
-        ("Top of ticks", "Bottom of ticks", "Top", "Bottom")
-    };
-    patch["alignment"] = json!({"choices":[
-        {"const":"center","title":"Centerline"},
-        {"const":upper,"title":upper_name},
-        {"const":lower,"title":lower_name}
-    ]});
-    patch["label_side"] = json!({"choices":[
-        {"const":"top","title":above},
-        {"const":"bottom","title":below}
-    ]});
+    // SolidCraft requires an ordered subset of the declared oneOf values.
+    patch["alignment"] = json!({"choices":["center",upper,lower]});
     if dial {
         let (hint, default_side) = match position {
             Position::Outer | Position::Top => ("Ticks extend toward the center.", "bottom"),
@@ -279,7 +279,7 @@ impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
         // The hidden choice controls SolidCraft's dynamic field suffixes only.
         // Execution always derives units from the actual sketch geometry.
         let mut patch = json!({"guide_unit":{"visible":false},"start_angle":{"visible":false},"edit_id":{"visible":false}});
-        position_fields(&mut patch, false, &Position::Center);
+        position_fields(&mut patch, None, &Position::Center);
         let Ok(settings) = Settings::parse(&values) else {
             return Ok(patch.to_string());
         };
@@ -328,7 +328,7 @@ impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
             };
             position_fields(
                 &mut patch,
-                guide.round() && surface == "plane",
+                Some(guide.round() && surface == "plane"),
                 &settings.alignment,
             );
             let hint =

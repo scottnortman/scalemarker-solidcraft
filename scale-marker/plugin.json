@@ -1,7 +1,7 @@
 {
   "id": "scale-marker",
   "name": "Scale Marker",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "min_host_version": "0.78.0",
   "description": "Emboss or recess a graduated scale along a sketch line, arc or circle.",
   "capabilities": ["commands@0.2", "dialog@0.1", "storage@0.1", "forms@0.1"],
@@ -48,7 +48,14 @@
             "description":"Use the Preview checkbox below to see the layout or actual relief. Apply always creates the full relief."
           },
           "alignment": {
-            "type":"string", "title":"Guide position", "default":"center", "x-solidcraft-choices":"hook",
+            "type":"string", "title":"Guide position", "default":"center",
+            "oneOf":[
+              {"const":"center","title":"Centerline"},
+              {"const":"top","title":"Top of ticks"},
+              {"const":"outer","title":"Outer edge"},
+              {"const":"bottom","title":"Bottom of ticks"},
+              {"const":"inner","title":"Inner edge"}
+            ],
             "description":"On a flat dial, Outer edge puts ticks inside the guide and Inner edge puts them outside. Top is left of a line as drawn or toward the positive sketch normal on a round wall."
           },
           "start_angle": {
