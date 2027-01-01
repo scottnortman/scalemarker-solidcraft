@@ -1,6 +1,8 @@
 # Scale Marker example files
 
-These three static models were made in SolidCraft 0.79.0 with Scale Marker 0.6.2. The ticks and numbers are editable features. The jaws, needle and knob stay in the positions shown.
+[Download all three models and four presets](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.3/scale-marker-examples-0.6.3.tar.gz) and extract the archive to a new folder, or choose individual files below.
+
+These static models were made in SolidCraft 0.79.0 with Scale Marker 0.6.2. The ticks and numbers are editable features. The jaws, needle and knob stay in the positions shown.
 
 | SolidCraft model | JSON presets | Sketch guide |
 | --- | --- | --- |

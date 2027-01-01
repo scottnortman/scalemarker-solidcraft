@@ -2,7 +2,7 @@
 
 Pick a sketch line, arc or circle to emboss or engrave a scale on a flat face, cylinder or cone. Set separate intervals for minor ticks, major ticks and numbers.
 
-**[Download Scale Marker 0.6.2](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/scale-marker-0.6.2.zip)** · [Install](#install-scale-marker) · [Create a scale](#create-a-scale) · [Models and JSON presets](examples/gallery/README.md)
+**[Download Scale Marker 0.6.3](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.3/scale-marker-0.6.3.zip)** · [Install](#install-scale-marker) · [Create a scale](#create-a-scale) · [Models and JSON presets](examples/gallery/README.md)
 
 ![SolidCraft model of a steel vernier caliper with a graduated beam and a blue sliding scale](docs/gallery/vernier-caliper.png)
 
@@ -39,7 +39,7 @@ Pick a sketch line, arc or circle to emboss or engrave a scale on a flat face, c
 
 ## Install Scale Marker
 
-1. Download [scale-marker-0.6.2.zip](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/scale-marker-0.6.2.zip). Keep the ZIP intact.
+1. Download [scale-marker-0.6.3.zip](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.3/scale-marker-0.6.3.zip). Keep the ZIP intact.
 2. In SolidCraft 0.78.0 or later, open **Preferences → Plugins → Install plugin…** and select the downloaded ZIP.
 3. For **presets**, choose a dedicated folder where Scale Marker can read and write JSON files.
 4. Open a design and choose **Model → Plugins → Scale Marker → Create scale**.
@@ -48,10 +48,11 @@ Pick a sketch line, arc or circle to emboss or engrave a scale on a flat face, c
 
 | File | How to use it |
 | --- | --- |
-| [fixed-dial.json](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/fixed-dial.json) | Save this preset directly in your **presets** folder, then [import it](#import-a-preset) on a circle with a 116 mm radius. |
-| [angular-vernier.html](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/angular-vernier.html) | Download the [interactive demo](#angular-vernier) and open the file locally in a browser. |
-| [windows-tools-0.6.2.tar.gz](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/windows-tools-0.6.2.tar.gz) | [Extract the Windows tools](docs/Windows-tools.md) to pick presets or export saved scales. These scripts run outside SolidCraft and require Windows PowerShell and the SolidCraft CLI. |
-| [SHA256SUMS.txt](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/SHA256SUMS.txt) | Compare a download’s SHA-256 hash with the entry for its filename. In PowerShell, run `Get-FileHash .\scale-marker-0.6.2.zip` in your downloads folder. |
+| [scale-marker-examples-0.6.3.tar.gz](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.3/scale-marker-examples-0.6.3.tar.gz) | Extract the [three gallery models and four presets](examples/gallery/README.md) to a new folder. Open a `.sc` file to edit its scales or copy a JSON file to your **presets** folder. |
+| [fixed-dial.json](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.3/fixed-dial.json) | Save this preset directly in your **presets** folder, then [import it](#import-a-preset) on a circle with a 116 mm radius. |
+| [angular-vernier.html](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.3/angular-vernier.html) | Download the [interactive demo](#angular-vernier) and open the file locally in a browser. |
+| [windows-tools-0.6.3.tar.gz](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.3/windows-tools-0.6.3.tar.gz) | [Extract the Windows tools](docs/Windows-tools.md) to pick presets or export saved scales. These scripts run outside SolidCraft and require Windows PowerShell and the SolidCraft CLI. |
+| [SHA256SUMS.txt](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.3/SHA256SUMS.txt) | Compare a download’s SHA-256 hash with the entry for its filename. In PowerShell, run `Get-FileHash .\scale-marker-0.6.3.zip` in your downloads folder. |
 
 See the [changelog](CHANGELOG.md) for release notes.
 
@@ -132,7 +133,7 @@ For a line 80 mm long, use length 0, major spacing 10 mm, minor spacing 2 mm, an
 
 ### Angular vernier
 
-Download [angular-vernier.html](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/angular-vernier.html) and open it locally in a browser. The moving minute scale sits inside the fixed degree scale. Step through the readings in 1′ increments, toggle the matching ticks, or compare white line widths. Expand **Scale Marker settings** for the guide positions and spacings.
+Download [angular-vernier.html](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.3/angular-vernier.html) and open it locally in a browser. The moving minute scale sits inside the fixed degree scale. Step through the readings in 1′ increments, toggle the matching ticks, or compare white line widths. Expand **Scale Marker settings** for the guide positions and spacings.
 
 ## Editing and rebuilding
 
@@ -150,7 +151,7 @@ Flat faces, cylinders and steep cones use a **Scale markings** sketch and a **Sc
 
 ### Import a preset
 
-1. Save your JSON file directly in the **presets** folder chosen at installation. To try [fixed-dial.json](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/fixed-dial.json), finish a sketch with a **116 mm radius circle** on a flat face. Leave at least 7 mm outside the circle for the ticks, gap and numbers, plus clearance at the rim.
+1. Save your JSON file directly in the **presets** folder chosen at installation. To try [fixed-dial.json](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.3/fixed-dial.json), finish a sketch with a **116 mm radius circle** on a flat face. Leave at least 7 mm outside the circle for the ticks, gap and numbers, plus clearance at the rim.
 2. Select **Scale Marker → Import JSON**. Click **Preset file** and choose a name such as `fixed-dial.json`. Pick the new sketch guide, leave **Action** on **Review in Create scale**, and click **Continue**.
 3. In **Create scale**, check **Preview** just above **Restore defaults**. Review the layout and zoom in to inspect the marks. Click **Apply scale** to create the new feature. Cancel leaves the design unchanged.
 
@@ -207,10 +208,11 @@ solidcraft-cli plugin test scale-marker --require-cases
 
 The build accepts `-WasmTools` and `-SolidCraftCli` for tools in other locations. It checks the plugin folder and the plugin ZIP with the SolidCraft CLI. The host tests use the example parts in `scale-marker/tests` in a scratch installation.
 
-The build writes two archives to the local `Releases` folder.
+The build writes three archives to the local `Releases` folder.
 
-- `scale-marker-0.6.2.zip` contains the manifest, icon, compiled WebAssembly component, `LICENSE` and `THIRD-PARTY-NOTICES.txt`.
-- `windows-tools-0.6.2.tar.gz` contains the preset picker, export script, [Windows tools guide](docs/Windows-tools.md) and `LICENSE`.
+- `scale-marker-0.6.3.zip` contains the manifest, icon, compiled WebAssembly component, `LICENSE` and `THIRD-PARTY-NOTICES.txt`.
+- `scale-marker-examples-0.6.3.tar.gz` contains the three SolidCraft models, four JSON presets and `LICENSE`.
+- `windows-tools-0.6.3.tar.gz` contains the preset picker, export script, [Windows tools guide](docs/Windows-tools.md) and `LICENSE`.
 
 The color test checks a 45° arc, including Undo, Redo and a change to the scale with an unrelated face color on the same body. Run `.\tests\color.ps1 -Full` for a longer benchmark. It measures the create command on the [fixed dial](examples/fixed-scale.json) and checks all 914 recessed faces against the saved color assignments. Both tests use a new plate in the CLI and leave open designs alone.
 
