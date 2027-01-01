@@ -138,6 +138,9 @@ fn open(entry: &str, params: Value) -> Result<String> {
 
 pub fn show(entry: &str, params: &str) -> Result<String> {
     let args: Value = serde_json::from_str(params).map_err(|e| invalid("params", e))?;
+    if entry == "choose-preset" {
+        return crate::preset::choose(&args);
+    }
     if entry == "import" {
         let inputs = crate::preset::load(&args)?;
         return if args["action"] == "show" {

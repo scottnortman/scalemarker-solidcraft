@@ -38,6 +38,12 @@ interface files {
     write-file: func(grant: string, path: string, data: list<u8>) -> result<_, plugin-error>;
 }
 
+interface user-storage {
+    use types.{json, plugin-error};
+    get: func(key: string) -> result<option<json>, plugin-error>;
+    set: func(key: string, value: json) -> result<_, plugin-error>;
+}
+
 interface entry {
     use types.{json, plugin-error};
     execute: func(entry: string, params: json) -> result<json, plugin-error>;
@@ -53,6 +59,7 @@ world command-dialog-plugin {
     import control;
     import forms;
     import files;
+    import user-storage;
     export entry;
     export dialog-provider;
 }

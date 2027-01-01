@@ -2,10 +2,13 @@
 # touching any installed plugin, user preset or active document.
 param([string] $SolidCraftCli = 'solidcraft-cli')
 $ErrorActionPreference = 'Stop'
+$previousSettings = $env:SOLIDCRAFT_SETTINGS_DIR
 Push-Location -LiteralPath (Join-Path $PSScriptRoot '..')
 try {
     $work = Join-Path 'target' ('preset-test-' + [guid]::NewGuid().ToString('N'))
     $plugins = (New-Item -ItemType Directory -Path "$work/plugins" -Force).FullName
+    # --plugins-dir alone still shares the desktop's recent preset list.
+    $env:SOLIDCRAFT_SETTINGS_DIR = (New-Item -ItemType Directory -Path "$work/settings" -Force).FullName
     $dir = (New-Item -ItemType Directory -Path "$work/presets" -Force).FullName
     Copy-Item -LiteralPath 'presets/fixed-dial.json' -Destination $dir
     function Invoke-PresetTrial($Steps, $Design) {
@@ -31,6 +34,8 @@ try {
     if ($export.result.saved -ne $name -or $file.format -ne 'scale-marker/1' -or $file.units -ne 'mm' -or
         $file.params.guide -or $file.params.PSObject.Properties['edit_id']) { throw 'Export retained a design-specific reference.' }
     $line = @(@{type='external_sketch_curve';sketch=2;id='l1'})
+    $recent = Invoke-PresetTrial @((New-PresetStep 'import' @{guide=$line;action='show'})) 'scale-marker/tests/plate.sc'
+    if ($recent.result.params.minor_spacing -ne $file.params.minor_spacing) { throw 'The dialog did not default to the new export.' }
     $inputs = Invoke-PresetTrial @((New-PresetStep 'import' @{file=$name;guide=$line;action='show'})) 'scale-marker/tests/plate.sc'
     $copy = Invoke-PresetTrial @((New-PresetStep 'create' $inputs.result.params)) 'scale-marker/tests/plate.sc'
     if ($copy.result.ticks -ne 41 -or $copy.result.colored_faces -ne 41) { throw 'Recreating the exported ruler failed.' }
@@ -45,6 +50,32 @@ try {
     )
     $read = Invoke-PresetTrial ($plate + (New-PresetStep 'import' @{file='fixed-dial.json';guide=$circle;action='show'}))
     $p = $read[-1].result.params
+    Copy-Item -LiteralPath "$dir/$name" -Destination "$dir/typed ruler.json"
+    $other = Invoke-PresetTrial @((New-PresetStep 'import' @{file='other';other_file='typed ruler.json';guide=$line;action='show'})) 'scale-marker/tests/plate.sc'
+    if ($other.result.params.minor_spacing -ne 2) { throw 'Manual filename entry failed.' }
+    $pickedName = "copied 360$([char]176).json"
+    Copy-Item -LiteralPath "$dir/fixed-dial.json" -Destination "$dir/$pickedName"
+    if ($env:OS -eq 'Windows_NT') {
+        $picker = @{PluginsDir=$plugins;SolidCraftCli=$SolidCraftCli}
+        foreach ($badPath in 'presets/fixed-dial.json', "$dir/missing.json", "$dir/invalid.txt") {
+            try {
+                .\Choose-ScalePreset.ps1 @picker -Path $badPath
+                throw 'The Windows picker accepted an invalid file.'
+            } catch {
+                if ($_.Exception.Message -notlike 'Choose a JSON file directly inside*') { throw }
+            }
+        }
+        $selected = .\Choose-ScalePreset.ps1 @picker -Path "$dir/$pickedName"
+    } else {
+        $selected = (Invoke-PresetTrial @((New-PresetStep 'choose-preset' @{file=$pickedName}))).result.selected
+    }
+    if ($selected -cne $pickedName) { throw 'The picker failed to select a file.' }
+    $chosen = Invoke-PresetTrial ($plate + (New-PresetStep 'import' @{guide=$circle;action='show'}))
+    if ($chosen[-1].result.params.label_spacing -ne 5) { throw 'The picker selection did not reach Import JSON.' }
+    $history = Get-Content -LiteralPath "$env:SOLIDCRAFT_SETTINGS_DIR/plugin-user-data/scale-marker.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+    if (($history.recent_presets -join '|') -cne "$pickedName|typed ruler.json|fixed-dial.json|export.json") {
+        throw 'The recent list should keep one copy of each name in most recent order.'
+    }
     $layout = Invoke-PresetTrial ($plate + (New-PresetStep 'create' $p $true))
     if ($p.depth -ne 0.2 -or $p.label_height -ne 2 -or $p.label_spacing -ne 5 -or $p.color -ne '#FFFFFF' -or
         $layout[-1].result.ticks -ne 720 -or $layout[-1].result.labels -ne 72) { throw 'The fixed dial settings changed.' }
@@ -89,5 +120,6 @@ try {
     }
     Write-Output 'Preset checks passed. The exported ruler rebuilt and the fixed dial preview has 720 ticks and 72 numbers.'
 } finally {
+    $env:SOLIDCRAFT_SETTINGS_DIR = $previousSettings
     Pop-Location
 }

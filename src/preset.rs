@@ -1,13 +1,16 @@
 //! Portable scale settings. A preset never supplies a selection or an edit target.
-use crate::craft::plugin::files;
+use crate::craft::plugin::{files, user_storage};
 use crate::{color, invalid, Guide, PluginError, Result, Settings, Units};
 use serde_json::{json, Value};
 
 const FOLDER: &str = "presets";
 const FORMAT: &str = "scale-marker/1";
+const RECENT: &str = "recent_presets";
+const MAX_RECENT: usize = 32;
+const FIXED_DIAL: &str = "fixed-dial.json";
 
-fn filename(args: &Value) -> Result<&str> {
-    let name = args["file"].as_str().unwrap_or_default().trim();
+fn filename(value: &str) -> Result<&str> {
+    let name = value.trim();
     if name.len() > 128
         || name.starts_with('.')
         || !name.to_ascii_lowercase().ends_with(".json")
@@ -20,6 +23,53 @@ fn filename(args: &Value) -> Result<&str> {
         ));
     }
     Ok(name)
+}
+
+// SolidCraft grants access to individual filenames. The dialog hook can
+// read our settings, but cannot enumerate or read the granted folder.
+fn recent() -> Result<Vec<String>> {
+    let mut names: Vec<String> = user_storage::get(RECENT)?
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default();
+    names.retain(|n| filename(n).is_ok_and(|valid| valid == n));
+    names.truncate(MAX_RECENT);
+    Ok(names)
+}
+
+fn remember(name: &str) -> Result<()> {
+    let mut names = recent()?;
+    if names.first().is_some_and(|n| n == name) {
+        return Ok(());
+    }
+    names.retain(|n| n != name);
+    names.insert(0, name.to_owned());
+    names.truncate(MAX_RECENT);
+    user_storage::set(RECENT, &json!(names).to_string())
+}
+
+pub fn fields(args: &Value) -> String {
+    let mut names = recent().unwrap_or_default();
+    // Keep explicit filenames valid for scripts and older saved commands.
+    for name in [Some(FIXED_DIAL), args["file"].as_str()]
+        .into_iter()
+        .flatten()
+    {
+        if filename(name).is_ok() && !names.iter().any(|n| n == name) {
+            names.push(name.to_owned());
+        }
+    }
+    let mut choices: Vec<_> = names.iter().map(|n| json!(n)).collect();
+    choices.push(json!({"const":"other","title":"Other filename…"}));
+    let hint = if args["action"] == "show" {
+        "Shows the settings without opening a preview."
+    } else {
+        "Click Continue, then check Preview at the bottom of Create scale."
+    };
+    json!({
+        "file":{"choices":choices,"default":names[0]},
+        "action":{"hint":hint}
+    })
+    .to_string()
 }
 
 fn read_file(name: &str) -> Result<Option<Vec<u8>>> {
@@ -61,7 +111,7 @@ fn portable(record: &Value) -> Result<Value> {
 }
 
 pub fn save(args: &Value, record: &Value) -> Result<String> {
-    let name = filename(args)?;
+    let name = filename(args["file"].as_str().unwrap_or_default())?;
     if read_file(name)?.is_some() {
         return Err(invalid(
             "file",
@@ -72,11 +122,12 @@ pub fn save(args: &Value, record: &Value) -> Result<String> {
     let mut bytes = serde_json::to_vec_pretty(&preset).map_err(|e| invalid("file", e))?;
     bytes.push(b'\n');
     files::write_file(FOLDER, name, &bytes)?;
+    // Recent-file history is optional for normal imports and exports.
+    let _ = remember(name);
     Ok(json!({"saved":name,"folder":FOLDER}).to_string())
 }
 
-pub fn load(args: &Value) -> Result<Value> {
-    let name = filename(args)?;
+fn read_preset(name: &str) -> Result<Value> {
     let bytes = read_file(name)?.ok_or_else(|| {
         invalid(
             "file",
@@ -95,7 +146,25 @@ pub fn load(args: &Value) -> Result<Value> {
         }
         None => &data,
     };
-    let mut preset = portable(record)?;
+    portable(record)
+}
+
+// The optional Windows picker can select a preset without a design or guide.
+pub fn choose(args: &Value) -> Result<String> {
+    let name = filename(args["file"].as_str().unwrap_or_default())?;
+    read_preset(name)?;
+    remember(name)?;
+    Ok(json!({"selected":name}).to_string())
+}
+
+pub fn load(args: &Value) -> Result<Value> {
+    let key = if args["file"] == "other" {
+        "other_file"
+    } else {
+        "file"
+    };
+    let name = filename(args[key].as_str().unwrap_or_default())?;
+    let mut preset = read_preset(name)?;
     let mut params = preset["params"].take();
     params["guide"] = args["guide"].clone();
     let settings: Settings = serde_json::from_value(params.clone())
@@ -113,5 +182,6 @@ pub fn load(args: &Value) -> Result<Value> {
             },
         ));
     }
+    let _ = remember(name);
     Ok(params)
 }

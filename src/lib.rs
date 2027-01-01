@@ -273,12 +273,7 @@ impl exports::craft::plugin::dialog_provider::Guest for ScaleMarker {
     fn update_fields(entry: String, values: String) -> Result<String> {
         if entry == "import" {
             let args: Value = serde_json::from_str(&values).map_err(|e| invalid("params", e))?;
-            let hint = if args["action"] == "show" {
-                "Shows the settings without opening a preview."
-            } else {
-                "Click Continue, then check Preview at the bottom of Create scale."
-            };
-            return Ok(json!({"action":{"hint":hint}}).to_string());
+            return Ok(preset::fields(&args));
         }
         if entry == "config" || entry == "export" {
             return saved::fields(&entry);

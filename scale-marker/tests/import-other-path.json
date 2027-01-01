@@ -1,0 +1,11 @@
+{
+  "entry": "import",
+  "description": "The manual option in the file chooser also rejects directory traversal.",
+  "design": "plate.sc",
+  "params": {
+    "file":"other","other_file":"../other.json",
+    "guide":[{"type":"external_sketch_curve","sketch":2,"id":"l1"}],
+    "action":"show"
+  },
+  "expect": {"error":"invalid_input","message":"just a filename"}
+}

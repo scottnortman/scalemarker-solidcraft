@@ -1,10 +1,10 @@
 {
   "id": "scale-marker",
   "name": "Scale Marker",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "min_host_version": "0.78.0",
   "description": "Emboss or recess a graduated scale along a sketch line, arc or circle.",
-  "capabilities": ["commands@0.2", "dialog@0.1", "storage@0.1", "forms@0.1"],
+  "capabilities": ["commands@0.2", "dialog@0.1", "storage@0.1", "forms@0.1", "user-storage@0.1"],
   "runtime": {
     "module": "scale-marker.wasm",
     "permissions": {"files":[{"name":"presets","read":true,"write":true}]},
@@ -129,14 +129,17 @@
       "slots":[{"kind":"ribbon","name":"Model","label":"Edit scale"}],
       "input_schema":{"type":"object","additionalProperties":false,"properties":{},"x-solidcraft-dialog":false}
     }, {
-      "name":"import", "effect":"read", "dialog_hook":true,
+      "name":"import", "effect":"edit", "dialog_hook":true,
       "slots":[{"kind":"ribbon","name":"Model","label":"Import JSON"}],
       "input_schema":{
-        "type":"object","additionalProperties":false,"required":["file","guide"],
-        "x-solidcraft-field-order":"declared","x-solidcraft-submit-label":"Continue",
+        "type":"object","additionalProperties":false,"required":["file","other_file","guide"],
+        "x-solidcraft-field-order":"declared","x-solidcraft-preview":false,"x-solidcraft-submit-label":"Continue",
         "properties":{
-          "file":{"type":"string","title":"Preset file","default":"fixed-dial.json","minLength":1,"maxLength":128,
-            "description":"Enter the name of a JSON file in the presets folder chosen at installation."},
+          "file":{"type":"string","title":"Preset file","x-solidcraft-choices":"hook","minLength":1,"maxLength":128,
+            "description":"Choose a recent preset or enter the name of another JSON file in the presets folder."},
+          "other_file":{"type":"string","title":"Filename","minLength":1,"maxLength":128,
+            "x-solidcraft-visible-when":{"field":"file","eq":"other"},
+            "description":"Enter a filename such as my-dial.json without a folder path."},
           "guide":{"type":"array","title":"New sketch guide","minItems":1,"maxItems":1,
             "description":"Pick the destination line, arc or circle. Import creates a new scale only after you apply it.",
             "x-solidcraft-selection":{"version":1,"accept":["sketch_curve"]}},
@@ -144,6 +147,12 @@
             {"const":"review","title":"Review in Create scale"},{"const":"show","title":"Show inputs only"}
           ]}
         }
+      }
+    }, {
+      "name":"choose-preset", "effect":"edit", "host_ui":false,
+      "input_schema":{
+        "type":"object","additionalProperties":false,"required":["file"],
+        "properties":{"file":{"type":"string","title":"Preset filename","minLength":1,"maxLength":128}}
       }
     }, {
       "name":"export", "effect":"edit", "dialog_hook":true,

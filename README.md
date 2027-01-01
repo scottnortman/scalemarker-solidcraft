@@ -1,6 +1,6 @@
 # Scale Marker for SolidCraft
 
-Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.6.1.zip`. For the **presets** folder, choose a dedicated folder for reading and writing JSON files. The [presets folder](presets) here includes the verified fixed dial. The plugin targets SolidCraft 0.78.0 or newer.
+Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.6.2.zip`. For the **presets** folder, choose a dedicated folder for reading and writing JSON files. The [presets folder](presets) here includes the verified fixed dial. The plugin targets SolidCraft 0.78.0 or newer.
 
 ## Create a scale
 
@@ -98,10 +98,16 @@ Flat faces, cylinders and steep cones use a **Scale markings** sketch and a **Sc
 ### Import a preset
 
 1. Put the JSON file in the **presets** folder chosen at installation. To try the [fixed dial](presets/fixed-dial.json), finish a sketch with a **116 mm radius circle** on a flat face. Leave at least 7 mm outside the circle for the ticks, gap and numbers, plus clearance at the rim.
-2. Select **Scale Marker → Import JSON**. Enter just the filename, such as `fixed-dial.json`. Pick the new sketch guide, leave **Action** on **Review in Create scale**, and click **Continue**.
+2. Select **Scale Marker → Import JSON**. Click **Preset file** and choose a name such as `fixed-dial.json`. Pick the new sketch guide, leave **Action** on **Review in Create scale**, and click **Continue**.
 3. In **Create scale**, check **Preview** just above **Restore defaults**. Review the layout and zoom in to inspect the marks. Click **Apply** to create the new feature. Cancel leaves the design unchanged.
 
-The preset uses **Inner edge** with the numbers outside. Zero is at three o’clock and values increase counterclockwise. The 360° dial has 1° major ticks, 0.5° minor ticks and a number every 5° for 720 ticks and 72 numbers. Both tick sizes are 0.22 mm wide. The 2 mm numbers and ticks are recessed 0.20 mm and colored white.
+**Preset file** lists `fixed-dial.json` and up to 32 recent filenames, with the most recent choice first. Importing or exporting a preset remembers its name in your SolidCraft settings across designs. The list cannot detect a file you moved or deleted.
+
+For a file you copied into the folder, use **Other filename…** and type just the filename. On Windows you can also double-click [Choose-ScalePreset.cmd](Choose-ScalePreset.cmd) **before** opening Import JSON. Select the file in the Windows Open dialog and click **Open**. It will be preselected the next time you open Import JSON. Cancel leaves the selection unchanged. The launcher uses the [PowerShell script](Choose-ScalePreset.ps1) beside it, the installed SolidCraft CLI and the existing folder approval. Keep both files together.
+
+SolidCraft 0.79 supports a [dropdown in command dialogs](https://github.com/tangency-labs/solidcraft/blob/v0.79.0/docs/plugins.md#choices-the-hook-lists). Its folder browser cannot select individual files, and the [importer file picker](https://github.com/tangency-labs/solidcraft/blob/v0.79.0/docs/plugins.md#importers) opens a new design. That is why the Windows picker runs separately.
+
+The fixed dial uses **Inner edge** with the numbers outside. Zero is at three o’clock and values increase counterclockwise. The 360° dial has 1° major ticks, 0.5° minor ticks and a number every 5° for 720 ticks and 72 numbers. Both tick sizes are 0.22 mm wide. The 2 mm numbers and ticks are recessed 0.20 mm and colored white.
 
 ### Export a preset
 
