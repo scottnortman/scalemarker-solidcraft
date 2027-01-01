@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "scale-marker",
+  "name": "Scale Marker",
+  "kind": "plugin",
+  "version": "0.6.3",
+  "licence": "MIT",
+  "min_app_version": "0.78.0",
+  "summary": "Emboss or engrave rulers, dials and vernier scales on flat, cylindrical and conical faces. Set separate intervals for ticks and numbers.",
+  "description": "README.md",
+  "category": "generators",
+  "tags": ["scale", "ruler", "dial", "vernier", "caliper", "gauge", "measurement", "emboss", "engraving"],
+  "permissions": [
+    "commands:appearance",
+    "commands:browser",
+    "commands:document",
+    "commands:inspect",
+    "commands:model",
+    "commands:plugin",
+    "commands:selection",
+    "commands:sketch",
+    "commands:solid",
+    "commands:storage",
+    "commands:timeline",
+    "files:read",
+    "files:write",
+    "settings"
+  ],
+  "files": [
+    { "asset": "scale-marker-0.6.3.zip", "role": "package" },
+    { "path": "docs/gallery/vernier-detail.png", "role": "image" },
+    { "path": "docs/gallery/vernier-caliper.png", "role": "image" },
+    { "path": "docs/gallery/pressure-gauge.png", "role": "image" },
+    { "path": "docs/gallery/graduated-knob.png", "role": "image" },
+    { "path": "docs/gallery/angle-table.png", "role": "image" },
+    { "path": "docs/number-spacing.png", "role": "image" },
+    { "path": "docs/clockwise-dial.png", "role": "image" },
+    { "path": "docs/fixed-scale-preview.png", "role": "image" }
+  ]
+}
