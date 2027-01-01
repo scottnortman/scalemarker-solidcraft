@@ -1,6 +1,24 @@
 # Scale Marker for SolidCraft
 
-Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone. Run **Model → Plugins → Scale Marker** with a design open. To install a build on another machine, use **Preferences → Plugins → Install plugin…** and select `Releases/scale-marker-0.6.2.zip`. For the **presets** folder, choose a dedicated folder for reading and writing JSON files. The [presets folder](presets) here includes the verified fixed dial. The plugin targets SolidCraft 0.78.0 or newer.
+Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone.
+
+## Install Scale Marker
+
+1. Download [scale-marker-0.6.2.zip](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/scale-marker-0.6.2.zip). Keep the ZIP intact.
+2. In SolidCraft 0.78.0 or later, open **Preferences → Plugins → Install plugin…** and select the downloaded ZIP.
+3. For **presets**, choose a dedicated folder where Scale Marker can read and write JSON files.
+4. Open a design and choose **Model → Plugins → Scale Marker → Create scale**.
+
+### Optional downloads
+
+| File | How to use it |
+| --- | --- |
+| [fixed-dial.json](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/fixed-dial.json) | Save this preset directly in your **presets** folder, then [import it](#import-a-preset) on a circle with a 116 mm radius. |
+| [angular-vernier.html](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/angular-vernier.html) | Download the [interactive demo](#angular-vernier) and open the file locally in a browser. |
+| [windows-tools-0.6.2.tar.gz](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/windows-tools-0.6.2.tar.gz) | [Extract the Windows tools](docs/Windows-tools.md) to pick presets or export saved scales. These scripts run outside SolidCraft and require Windows PowerShell and the SolidCraft CLI. |
+| [SHA256SUMS.txt](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/SHA256SUMS.txt) | Compare a download’s SHA-256 hash with the entry for its filename. In PowerShell, run `Get-FileHash .\scale-marker-0.6.2.zip` in your downloads folder. |
+
+See the [changelog](CHANGELOG.md) for release notes.
 
 ## Create a scale
 
@@ -79,7 +97,7 @@ For a line 80 mm long, use length 0, major spacing 10 mm, minor spacing 2 mm, an
 
 ### Angular vernier
 
-Open the [interactive vernier demo](docs/angular-vernier.html) in a browser. The moving minute scale sits inside the fixed degree scale. Step through the readings in 1′ increments, toggle the matching ticks, or compare white line widths. Expand **Scale Marker settings** for the guide positions and spacings.
+Download [angular-vernier.html](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/angular-vernier.html) and open it locally in a browser. The moving minute scale sits inside the fixed degree scale. Step through the readings in 1′ increments, toggle the matching ticks, or compare white line widths. Expand **Scale Marker settings** for the guide positions and spacings.
 
 ## Editing and rebuilding
 
@@ -97,13 +115,13 @@ Flat faces, cylinders and steep cones use a **Scale markings** sketch and a **Sc
 
 ### Import a preset
 
-1. Put the JSON file in the **presets** folder chosen at installation. To try the [fixed dial](presets/fixed-dial.json), finish a sketch with a **116 mm radius circle** on a flat face. Leave at least 7 mm outside the circle for the ticks, gap and numbers, plus clearance at the rim.
+1. Save your JSON file directly in the **presets** folder chosen at installation. To try [fixed-dial.json](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/fixed-dial.json), finish a sketch with a **116 mm radius circle** on a flat face. Leave at least 7 mm outside the circle for the ticks, gap and numbers, plus clearance at the rim.
 2. Select **Scale Marker → Import JSON**. Click **Preset file** and choose a name such as `fixed-dial.json`. Pick the new sketch guide, leave **Action** on **Review in Create scale**, and click **Continue**.
-3. In **Create scale**, check **Preview** just above **Restore defaults**. Review the layout and zoom in to inspect the marks. Click **Apply** to create the new feature. Cancel leaves the design unchanged.
+3. In **Create scale**, check **Preview** just above **Restore defaults**. Review the layout and zoom in to inspect the marks. Click **Apply scale** to create the new feature. Cancel leaves the design unchanged.
 
 **Preset file** lists `fixed-dial.json` and up to 32 recent filenames, with the most recent choice first. Importing or exporting a preset remembers its name in your SolidCraft settings across designs. The list cannot detect a file you moved or deleted.
 
-For a file you copied into the folder, use **Other filename…** and type just the filename. On Windows you can also double-click [Choose-ScalePreset.cmd](Choose-ScalePreset.cmd) **before** opening Import JSON. Select the file in the Windows Open dialog and click **Open**. It will be preselected the next time you open Import JSON. Cancel leaves the selection unchanged. The launcher uses the [PowerShell script](Choose-ScalePreset.ps1) beside it, the installed SolidCraft CLI and the existing folder approval. Keep both files together.
+For another file you copied into the folder, use **Other filename…** and type just the filename. On Windows you can also extract the [optional Windows tools](docs/Windows-tools.md) and double-click `Choose-ScalePreset.cmd` **before** opening **Import JSON**. Select the file in the Windows Open dialog and click **Open**. It will be preselected the next time you open **Import JSON**. Cancel leaves the selection unchanged. Keep the launcher and `Choose-ScalePreset.ps1` together.
 
 SolidCraft 0.79 supports a [dropdown in command dialogs](https://github.com/tangency-labs/solidcraft/blob/v0.79.0/docs/plugins.md#choices-the-hook-lists). Its folder browser cannot select individual files, and the [importer file picker](https://github.com/tangency-labs/solidcraft/blob/v0.79.0/docs/plugins.md#importers) opens a new design. That is why the Windows picker runs separately.
 
@@ -119,7 +137,7 @@ The JSON contains `format` (`scale-marker/1`), `units` and `params`. On a round 
 
 Each successful operation saves its JSON in the design. Save the `.sc` file to keep it. **Scale Marker → Scale JSON** lets you choose a saved scale. Leave **Action** on **Show JSON** and choose **Continue** to view the configuration. The JSON includes the feature IDs, target, guide units, mark counts, color and inputs under `params`.
 
-To write a standalone JSON file, run the included PowerShell script with SolidCraft CLI installed. This reads a saved design without changing it or granting the plugin folder access.
+To write a standalone JSON file on Windows, extract the [optional Windows tools](docs/Windows-tools.md) and open PowerShell in the extracted folder. The export script uses the SolidCraft CLI to read a saved design without changing it or granting the plugin folder access. Replace `.\dial.sc` with the path to your saved design.
 
 ```powershell
 .\Export-ScaleConfig.ps1 .\dial.sc
@@ -140,7 +158,7 @@ For scripts, use `alignment` values `outer`, `center` or `inner` on flat dials. 
 
 Scripts written for 0.1.0 should remove `face` and `units` from the entry parameters. Supply only `guide` for selection. For circular guides previously specified in millimeters, convert the length and spacings to degrees using `degrees = millimeters × 180 / (π × radius_mm)`.
 
-Use Rust with the WebAssembly target, `wasm-tools` and the SolidCraft CLI. From PowerShell in this repository, install missing prerequisites and build with
+The build uses Rust with the WebAssembly target, `wasm-tools`, `tar` and the SolidCraft CLI. Run these commands from PowerShell in the repository root.
 
 ```powershell
 rustup target add wasm32-unknown-unknown
@@ -152,8 +170,17 @@ solidcraft-cli plugin test scale-marker --require-cases
 .\tests\presets.ps1
 ```
 
-The build accepts `-WasmTools` and `-SolidCraftCli` for tools in other locations. It checks both the plugin folder and the ZIP. The host tests use the example parts in `scale-marker/tests` in a scratch installation. The release archive includes the manifest, icon and compiled WebAssembly component.
+The build accepts `-WasmTools` and `-SolidCraftCli` for tools in other locations. It checks the plugin folder and the plugin ZIP with the SolidCraft CLI. The host tests use the example parts in `scale-marker/tests` in a scratch installation.
+
+The build writes two archives to the local `Releases` folder.
+
+- `scale-marker-0.6.2.zip` contains the manifest, icon, compiled WebAssembly component, `LICENSE` and `THIRD-PARTY-NOTICES.txt`.
+- `windows-tools-0.6.2.tar.gz` contains the preset picker, export script, [Windows tools guide](docs/Windows-tools.md) and `LICENSE`.
 
 The color test checks a 45° arc, including Undo, Redo and a change to the scale with an unrelated face color on the same body. Run `.\tests\color.ps1 -Full` for a longer benchmark. It measures the create command on the [fixed dial](examples/fixed-scale.json) and checks all 914 recessed faces against the saved color assignments. Both tests use a new plate in the CLI and leave open designs alone.
 
-The WIT interface is a subset of [SolidCraft’s plugin API](https://github.com/tangency-labs/solidcraft/blob/v0.78.0/crates/craft-plugin/wit/plugin.wit). See [the plugin guide](https://github.com/tangency-labs/solidcraft/blob/v0.78.0/docs/plugins.md) for host behavior and [the upstream license](wit/LICENSE-MIT) for attribution.
+## License
+
+Scale Marker is released under the [MIT License](LICENSE).
+
+The WIT interface is a subset of [SolidCraft’s plugin API](https://github.com/tangency-labs/solidcraft/blob/v0.78.0/crates/craft-plugin/wit/plugin.wit). See [the plugin guide](https://github.com/tangency-labs/solidcraft/blob/v0.78.0/docs/plugins.md) for host behavior and [the upstream MIT license](wit/LICENSE-MIT) for attribution. The plugin ZIP includes the interface and Rust dependency notices in `THIRD-PARTY-NOTICES.txt`.

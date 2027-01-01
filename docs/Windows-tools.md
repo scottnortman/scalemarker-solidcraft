@@ -1,10 +1,20 @@
 # Scale Marker tools for Windows
 
-Extract this ZIP into a folder of your choice. Keep the scripts together. They use Windows PowerShell and the SolidCraft CLI. Install the separate `scale-marker-0.6.2.zip` in SolidCraft first.
+These optional scripts run in Windows PowerShell and use the SolidCraft CLI. Install [Scale Marker](https://github.com/scottnortman/scalemarker-solidcraft#install-scale-marker) in SolidCraft before using the preset picker.
+
+## Extract the tools
+
+Save [windows-tools-0.6.2.tar.gz](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/windows-tools-0.6.2.tar.gz) in a new folder. On Windows 11, use **Extract All** in File Explorer. You can also open PowerShell in that folder and run the following command.
+
+```powershell
+tar -xzf windows-tools-0.6.2.tar.gz
+```
+
+Keep the extracted scripts together. Run them directly from their folder.
 
 ## Choose a JSON file
 
-1. Put a preset such as `fixed-dial.json` directly in the folder you approved when installing Scale Marker.
+1. Put a preset such as [fixed-dial.json](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/fixed-dial.json) directly in the folder you approved when installing Scale Marker.
 2. Double-click `Choose-ScalePreset.cmd` and open the JSON file. Cancel keeps your previous choice.
 3. Open **Scale Marker → Import JSON** in SolidCraft. The file is preselected. Choose your sketch guide and click **Continue**.
 
