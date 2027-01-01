@@ -1,6 +1,41 @@
 # Scale Marker for SolidCraft
 
-Scale Marker creates raised or recessed graduations on a flat face, cylinder or cone.
+Pick a sketch line, arc or circle to emboss or engrave a scale on a flat face, cylinder or cone. Set separate intervals for minor ticks, major ticks and numbers.
+
+**[Download Scale Marker 0.6.2](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.2/scale-marker-0.6.2.zip)** · [Install](#install-scale-marker) · [Create a scale](#create-a-scale) · [Models and JSON presets](examples/gallery/README.md)
+
+![SolidCraft model of a steel vernier caliper with a graduated beam and a blue sliding scale](docs/gallery/vernier-caliper.png)
+
+**Vernier caliper · 37.40 mm** &nbsp; [SolidCraft model](examples/gallery/vernier-caliper.sc) · [Beam preset](examples/gallery/beam.json) · [Vernier preset](examples/gallery/vernier.json)
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/gallery/angle-table.png"><img src="docs/gallery/angle-table.png" alt="Full circular scale around a stepped bore on a square rotary plate"></a>
+      <p><strong>Rotary plate</strong><br>
+      Numbers mark every 5° around the bore. Try the <a href="presets/fixed-dial.json">720-tick preset</a> on a 116 mm radius circle.</p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/gallery/vernier-detail.png"><img src="docs/gallery/vernier-detail.png" alt="The line labeled 4 on the sliding vernier aligns with the 53 mm tick on the beam"></a>
+      <p><strong>Reading the vernier</strong><br>
+      The sliding zero sits just past 37 mm. The line marked 4 aligns with 53 mm on the beam, adding 0.40 mm.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/gallery/pressure-gauge.png"><img src="docs/gallery/pressure-gauge.png" alt="Ivory pressure dial with a red needle pointing to 64 kPa and a red zone from 80 to 100 kPa"></a>
+      <p><strong>Pressure gauge</strong><br>
+      The 270° dial covers 0–100 kPa, with ticks every 2 kPa and numbers every 10 kPa.</p>
+      <a href="examples/gallery/pressure-gauge.sc">Model</a> · <a href="examples/gallery/pressure-gauge.json">JSON preset</a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/gallery/graduated-knob.png"><img src="docs/gallery/graduated-knob.png" alt="Blue fluted knob with recessed white graduations around its cylindrical wall and an orange index at 30"></a>
+      <p><strong>Graduated knob</strong><br>
+      A full turn has 100 divisions. Every fifth tick is long and every tenth has a number.</p>
+      <a href="examples/gallery/graduated-knob.sc">Model</a> · <a href="examples/gallery/graduated-knob.json">JSON preset</a>
+    </td>
+  </tr>
+</table>
 
 ## Install Scale Marker
 

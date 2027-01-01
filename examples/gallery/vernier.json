@@ -1,0 +1,29 @@
+{
+  "format": "scale-marker/1",
+  "params": {
+    "alignment": "top",
+    "color": "#F9FBFD",
+    "decimals": 2,
+    "depth": 0.09,
+    "flip_labels": false,
+    "hide_guide": true,
+    "label_gap": 0.64,
+    "label_height": 1.64,
+    "label_side": "bottom",
+    "label_spacing": 3.9,
+    "labels": "major",
+    "length": 39,
+    "major_length": 4.05,
+    "major_spacing": 3.9,
+    "major_width": 0.235,
+    "minor_length": 2.32,
+    "minor_spacing": 1.95,
+    "minor_width": 0.17,
+    "mode": "deboss",
+    "reverse": false,
+    "start": 0,
+    "start_angle": 0,
+    "stop": 10
+  },
+  "units": "mm"
+}
