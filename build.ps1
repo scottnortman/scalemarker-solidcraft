@@ -64,6 +64,10 @@ try {
     $tools = "Releases/windows-tools-$($manifest.version).tar.gz"
     tar -czf $tools --format=ustar Choose-ScalePreset.cmd Choose-ScalePreset.ps1 Export-ScaleConfig.ps1 LICENSE -C docs Windows-tools.md
     if ($LASTEXITCODE) { throw 'Windows tools packaging failed.' }
+    $examples = "Releases/scale-marker-examples-$($manifest.version).tar.gz"
+    tar -czf $examples --format=ustar LICENSE -C examples/gallery vernier-caliper.sc beam.json vernier.json pressure-gauge.sc pressure-gauge.json graduated-knob.sc graduated-knob.json
+    if ($LASTEXITCODE) { throw 'Example models and presets packaging failed.' }
+    Write-Output (Resolve-Path -LiteralPath $examples).Path
     Write-Output (Resolve-Path -LiteralPath $tools).Path
     Write-Output (Resolve-Path -LiteralPath $zip).Path
 }

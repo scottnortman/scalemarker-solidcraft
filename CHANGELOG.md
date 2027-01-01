@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.3](https://github.com/scottnortman/scalemarker-solidcraft/releases/tag/v0.6.3) — 2027-01-01
+
+Explore the [gallery](README.md) and [download the examples](https://github.com/scottnortman/scalemarker-solidcraft/releases/download/v0.6.3/scale-marker-examples-0.6.3.tar.gz) to try Scale Marker on a vernier caliper, a pressure gauge and a graduated knob.
+
+- Open any of the three SolidCraft models and use **Edit scale** to change its markings. The [example guide](examples/gallery/README.md) explains the 37.40 mm vernier reading and the two circular layouts.
+- Import the four JSON presets to reuse the beam, vernier, dial or drum settings on your own parts.
+
+The plug-in behavior and permissions are unchanged from 0.6.2.
+
 ## [0.6.2](https://github.com/scottnortman/scalemarker-solidcraft/releases/tag/v0.6.2) — 2027-01-01
 
 First public release of Scale Marker for SolidCraft.
