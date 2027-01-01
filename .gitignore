@@ -1,3 +1,5 @@
 /target/
 /scale-marker/*.wasm
 /Releases/*.zip
+/Releases/*.tar.gz
+/Releases/*.bundle

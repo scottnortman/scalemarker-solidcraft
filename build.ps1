@@ -60,8 +60,10 @@ try {
     & $SolidCraftCli plugin check $zip
     if ($LASTEXITCODE) { throw 'SolidCraft refused the release archive.' }
 
-    $tools = "Releases/windows-tools-$($manifest.version).zip"
-    Compress-Archive -LiteralPath 'Choose-ScalePreset.cmd', 'Choose-ScalePreset.ps1', 'Export-ScaleConfig.ps1', 'docs/Windows-tools.md', 'LICENSE' -DestinationPath $tools -Force
+    # SolidCraft's GitHub installer needs exactly one ZIP in a release.
+    $tools = "Releases/windows-tools-$($manifest.version).tar.gz"
+    tar -czf $tools --format=ustar Choose-ScalePreset.cmd Choose-ScalePreset.ps1 Export-ScaleConfig.ps1 LICENSE -C docs Windows-tools.md
+    if ($LASTEXITCODE) { throw 'Windows tools packaging failed.' }
     Write-Output (Resolve-Path -LiteralPath $tools).Path
     Write-Output (Resolve-Path -LiteralPath $zip).Path
 }
